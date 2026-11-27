@@ -1,0 +1,103 @@
+export type Language = "Hinglish" | "Kanglish" | "Marathi-English";
+export type VisitType = "ANC" | "Newborn" | "Immunization" | "General";
+export type RiskLevel = "ROUTINE" | "HIGH_RISK";
+export type ParserMode = "gemini" | "rule_engine";
+export type TabKey = "record" | "register" | "followups";
+
+export interface ExtractedVisit {
+  patient_name: string;
+  visit_type: VisitType;
+  gestation_or_age: string;
+  vitals_and_symptoms: string;
+  interventions_given: string;
+  risk_level: RiskLevel;
+  risk_reason: string;
+  next_followup_date: string;
+  missing_fields: string[];
+  missing_field_prompt: string | null;
+  regional_confirmation_reply: string;
+  parser_mode: ParserMode;
+  raw_transcript: string;
+  language: Language;
+}
+
+export interface VisitRecord {
+  id: number;
+  visit_date: string;
+  patient_name: string;
+  visit_type: VisitType;
+  gestation_or_age: string;
+  vitals_and_symptoms: string;
+  interventions_given: string;
+  risk_level: RiskLevel;
+  risk_reason: string;
+  next_followup_date: string;
+  followup_completed: boolean;
+  raw_transcript: string;
+  language: Language;
+  created_at: string;
+}
+
+export interface HealthStatus {
+  status: string;
+  mode: ParserMode;
+  gemini_configured: boolean;
+  total_visits: number;
+}
+
+export interface PatchFieldResponse {
+  updated_record: Record<string, unknown>;
+  patched_fields: string[];
+  missing_fields: string[];
+  missing_field_prompt: string | null;
+  regional_confirmation_reply: string;
+  parser_mode: ParserMode;
+}
+
+export interface QueuedSyncItem {
+  id: string;
+  kind: "transcript" | "visit";
+  transcript: string;
+  language: Language;
+  visitPayload?: Omit<VisitRecord, "id" | "visit_date" | "followup_completed" | "created_at">;
+  queuedAt: string;
+}
+
+export interface DemoSample {
+  id: string;
+  label: string;
+  tag: string;
+  language: Language;
+  riskBadge: RiskLevel;
+  transcript: string;
+}
+
+export const DEMO_SAMPLES: DemoSample[] = [
+  {
+    id: "hinglish-anc",
+    label: "Hinglish — High Risk ANC",
+    tag: "Self-Correction + BP 140/90",
+    language: "Hinglish",
+    riskBadge: "HIGH_RISK",
+    transcript:
+      "Sunita Devi, 6th month, nahi 7th month ANC visit, BP thoda high tha 140 by 90, iron tablets de diye hain, agle hafte PHC bhejna hai.",
+  },
+  {
+    id: "kanglish-newborn",
+    label: "Kanglish — Newborn Danger Sign",
+    tag: "Fever + Poor Feeding",
+    language: "Kanglish",
+    riskBadge: "HIGH_RISK",
+    transcript:
+      "Lakshmi avara magu 12 days old, fever ide mattu feeding kammi aagide, urgent PHC doctor ge refer madbeku.",
+  },
+  {
+    id: "marathi-immunization",
+    label: "Marathi-English — Routine Immunization",
+    tag: "Pentavalent + Follow-up",
+    language: "Marathi-English",
+    riskBadge: "ROUTINE",
+    transcript:
+      "Pooja Patil, 4 months baby, Pentavalent vaccine dili aahe, weight normal aahe, next month follow up.",
+  },
+];

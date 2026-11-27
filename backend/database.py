@@ -1,0 +1,203 @@
+import os
+import sqlite3
+from contextlib import contextmanager
+from datetime import date, datetime, timedelta, timezone
+from typing import Iterator
+
+from config import load_settings
+from models import VisitCreate, VisitRecord
+
+
+def get_db_path() -> str:
+    """Resolve SQLite path from settings and ensure its parent directory exists."""
+    db_path = load_settings().database_path
+    parent = os.path.dirname(os.path.abspath(db_path))
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    return db_path
+
+
+@contextmanager
+def get_connection() -> Iterator[sqlite3.Connection]:
+    """Yield a SQLite connection configured with dict-like row access."""
+    conn = sqlite3.connect(get_db_path(), check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    try:
+        yield conn
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def init_db() -> None:
+    """Initialize SQLite schema and seed realistic ASHA visits if empty."""
+    with get_connection() as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS visits (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                visit_date TEXT NOT NULL,
+                patient_name TEXT NOT NULL,
+                visit_type TEXT NOT NULL,
+                gestation_or_age TEXT NOT NULL DEFAULT '',
+                vitals_and_symptoms TEXT NOT NULL DEFAULT '',
+                interventions_given TEXT NOT NULL DEFAULT '',
+                risk_level TEXT NOT NULL DEFAULT 'ROUTINE',
+                risk_reason TEXT NOT NULL DEFAULT '',
+                next_followup_date TEXT NOT NULL DEFAULT '',
+                followup_completed INTEGER NOT NULL DEFAULT 0,
+                raw_transcript TEXT NOT NULL DEFAULT '',
+                language TEXT NOT NULL DEFAULT 'Hinglish',
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+
+        row = conn.execute("SELECT COUNT(*) AS cnt FROM visits").fetchone()
+        if row and row["cnt"] == 0:
+            _seed_initial_visits(conn)
+
+
+def _seed_initial_visits(conn: sqlite3.Connection) -> None:
+    today = date.today()
+    now_iso = datetime.now(timezone.utc).isoformat()
+
+    seeds = [
+        (
+            (today - timedelta(days=2)).isoformat(),
+            "Kavita Sharma",
+            "ANC",
+            "8th month",
+            "BP 150/95 mmHg, mild pedal edema",
+            "IFA tablets given; advised PHC Medical Officer review",
+            "HIGH_RISK",
+            "Elevated blood pressure (150/95 mmHg >= 140/90) with pedal edema",
+            today.isoformat(),
+            0,
+            "Kavita Sharma, 8th month ANC, BP 150 by 95 aur pair mein sujan hai, iron tablets diye hain.",
+            "Hinglish",
+            now_iso,
+        ),
+        (
+            (today - timedelta(days=1)).isoformat(),
+            "Baby of Meena Kumari",
+            "Newborn",
+            "7 days old",
+            "Weight 2.9 kg, active, feeding well, cord dry",
+            "HBNC day-7 check; exclusive breastfeeding counseling",
+            "ROUTINE",
+            "No danger signs detected",
+            (today + timedelta(days=3)).isoformat(),
+            0,
+            "Meena Kumari ka 7 days newborn, weight 2.9 kg normal hai, feeding achhi hai.",
+            "Hinglish",
+            now_iso,
+        ),
+        (
+            today.isoformat(),
+            "Rohan Kulkarni",
+            "Immunization",
+            "6 weeks",
+            "Weight 4.3 kg, afebrile, active",
+            "OPV-1, Pentavalent-1, Rotavirus-1 administered",
+            "ROUTINE",
+            "Routine immunization visit",
+            (today + timedelta(days=28)).isoformat(),
+            0,
+            "Rohan Kulkarni, 6 weeks baby, Pentavalent-1 ani OPV vaccine dili aahe, next month follow up.",
+            "Marathi-English",
+            now_iso,
+        ),
+    ]
+
+    conn.executemany(
+        """
+        INSERT INTO visits (
+            visit_date, patient_name, visit_type, gestation_or_age,
+            vitals_and_symptoms, interventions_given, risk_level, risk_reason,
+            next_followup_date, followup_completed, raw_transcript, language, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        seeds,
+    )
+
+
+def _row_to_visit(row: sqlite3.Row) -> VisitRecord:
+    return VisitRecord(
+        id=row["id"],
+        visit_date=row["visit_date"],
+        patient_name=row["patient_name"],
+        visit_type=row["visit_type"],
+        gestation_or_age=row["gestation_or_age"],
+        vitals_and_symptoms=row["vitals_and_symptoms"],
+        interventions_given=row["interventions_given"],
+        risk_level=row["risk_level"],
+        risk_reason=row["risk_reason"],
+        next_followup_date=row["next_followup_date"],
+        followup_completed=bool(row["followup_completed"]),
+        raw_transcript=row["raw_transcript"],
+        language=row["language"],
+        created_at=row["created_at"],
+    )
+
+
+def list_visits() -> list[VisitRecord]:
+    with get_connection() as conn:
+        rows = conn.execute(
+            "SELECT * FROM visits ORDER BY id DESC"
+        ).fetchall()
+    return [_row_to_visit(r) for r in rows]
+
+
+def count_visits() -> int:
+    with get_connection() as conn:
+        row = conn.execute("SELECT COUNT(*) AS cnt FROM visits").fetchone()
+    return int(row["cnt"]) if row else 0
+
+
+def create_visit(payload: VisitCreate) -> VisitRecord:
+    visit_date = payload.visit_date or date.today().isoformat()
+    created_at = datetime.now(timezone.utc).isoformat()
+    with get_connection() as conn:
+        cursor = conn.execute(
+            """
+            INSERT INTO visits (
+                visit_date, patient_name, visit_type, gestation_or_age,
+                vitals_and_symptoms, interventions_given, risk_level, risk_reason,
+                next_followup_date, followup_completed, raw_transcript, language, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
+            """,
+            (
+                visit_date,
+                payload.patient_name.strip() or "Unnamed Beneficiary",
+                payload.visit_type,
+                payload.gestation_or_age.strip(),
+                payload.vitals_and_symptoms.strip(),
+                payload.interventions_given.strip(),
+                payload.risk_level,
+                payload.risk_reason.strip(),
+                payload.next_followup_date.strip(),
+                payload.raw_transcript.strip(),
+                payload.language,
+                created_at,
+            ),
+        )
+        new_id = cursor.lastrowid
+        row = conn.execute("SELECT * FROM visits WHERE id = ?", (new_id,)).fetchone()
+    return _row_to_visit(row)
+
+
+def update_followup_status(visit_id: int, completed: bool) -> VisitRecord | None:
+    with get_connection() as conn:
+        conn.execute(
+            "UPDATE visits SET followup_completed = ? WHERE id = ?",
+            (1 if completed else 0, visit_id),
+        )
+        row = conn.execute("SELECT * FROM visits WHERE id = ?", (visit_id,)).fetchone()
+    return _row_to_visit(row) if row else None
+
+
+def delete_visit(visit_id: int) -> bool:
+    with get_connection() as conn:
+        cursor = conn.execute("DELETE FROM visits WHERE id = ?", (visit_id,))
+    return cursor.rowcount > 0
