@@ -8,7 +8,7 @@ from fastapi import FastAPI, HTTPException, Path, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
-from config import load_settings
+from config import SUPPORTED_GEMINI_MODELS, load_settings
 from database import (
     count_visits,
     create_visit,
@@ -74,17 +74,20 @@ def _safe_csv_cell(value: str) -> str:
 
 @app.get("/api/health", response_model=HealthResponse)
 def health_check() -> HealthResponse:
+    configured = is_gemini_configured()
     return HealthResponse(
         status="ok",
         mode=get_parser_mode(),
-        gemini_configured=is_gemini_configured(),
+        gemini_configured=configured,
+        active_model=settings.gemini_model if configured else None,
+        available_models=SUPPORTED_GEMINI_MODELS if configured else [],
         total_visits=count_visits(),
     )
 
 
 @app.post("/api/extract", response_model=ExtractResponse)
 async def extract_endpoint(payload: ExtractRequest) -> ExtractResponse:
-    result = await extract_visit(payload.transcript, payload.language)
+    result = await extract_visit(payload.transcript, payload.language, payload.model)
     return ExtractResponse(**result)
 
 
@@ -94,6 +97,7 @@ async def patch_field_endpoint(payload: PatchFieldRequest) -> PatchFieldResponse
         payload.current_record,
         payload.correction_transcript,
         payload.language,
+        payload.model,
     )
     return PatchFieldResponse(**result)
 

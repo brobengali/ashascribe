@@ -2,7 +2,7 @@
 
 AshaScribe is a mobile-first, voice-first public-health web application that enables Indian frontline health workers (**ASHA workers**) to log maternal (ANC), newborn (HBNC), and immunization home visits by speaking naturally in **Hinglish**, **Kanglish**, or **Marathi-English**—without typing English forms.
 
-It starts end-to-end with **zero API keys** using a deterministic Python clinical parser and safety-net risk engine, while seamlessly upgrading to `gemini-2.5-flash` when `GEMINI_API_KEY` is provided.
+It starts end-to-end with **zero API keys** using a deterministic Python clinical parser and safety-net risk engine, while seamlessly upgrading to the **Gemini Interactions API** (`gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3.5-flash`–`gemini-3.8-flash` with automatic failover) when `GEMINI_API_KEY` is provided.
 
 ---
 

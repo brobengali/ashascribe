@@ -17,6 +17,7 @@ export interface ExtractedVisit {
   missing_field_prompt: string | null;
   regional_confirmation_reply: string;
   parser_mode: ParserMode;
+  model_used?: string | null;
   raw_transcript: string;
   language: Language;
 }
@@ -42,6 +43,8 @@ export interface HealthStatus {
   status: string;
   mode: ParserMode;
   gemini_configured: boolean;
+  active_model?: string | null;
+  available_models?: string[];
   total_visits: number;
 }
 
@@ -52,6 +55,7 @@ export interface PatchFieldResponse {
   missing_field_prompt: string | null;
   regional_confirmation_reply: string;
   parser_mode: ParserMode;
+  model_used?: string | null;
 }
 
 export interface QueuedSyncItem {

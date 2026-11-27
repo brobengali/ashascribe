@@ -27,17 +27,22 @@ export function fetchHealth(): Promise<HealthStatus> {
   return requestJson<HealthStatus>("/api/health");
 }
 
-export function extractVisit(transcript: string, language: Language): Promise<ExtractedVisit> {
+export function extractVisit(
+  transcript: string,
+  language: Language,
+  model?: string
+): Promise<ExtractedVisit> {
   return requestJson<ExtractedVisit>("/api/extract", {
     method: "POST",
-    body: JSON.stringify({ transcript, language }),
+    body: JSON.stringify({ transcript, language, ...(model ? { model } : {}) }),
   });
 }
 
 export function patchVisitField(
   currentRecord: ExtractedVisit,
   correctionTranscript: string,
-  language: Language
+  language: Language,
+  model?: string
 ): Promise<PatchFieldResponse> {
   return requestJson<PatchFieldResponse>("/api/patch-field", {
     method: "POST",
@@ -45,6 +50,7 @@ export function patchVisitField(
       current_record: currentRecord,
       correction_transcript: correctionTranscript,
       language,
+      ...(model ? { model } : {}),
     }),
   });
 }

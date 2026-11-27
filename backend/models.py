@@ -12,6 +12,7 @@ ISO_DATE_PATTERN = r"^$|^\d{4}-\d{2}-\d{2}$"
 class ExtractRequest(BaseModel):
     transcript: str = Field(..., min_length=1, max_length=4000)
     language: Language = Field(default="Hinglish")
+    model: Optional[str] = Field(default=None, max_length=64)
 
 
 class ExtractedVisitFields(BaseModel):
@@ -30,6 +31,7 @@ class ExtractResponse(ExtractedVisitFields):
     missing_field_prompt: Optional[str] = None
     regional_confirmation_reply: str = ""
     parser_mode: ParserMode = "rule_engine"
+    model_used: Optional[str] = None
     raw_transcript: str = ""
     language: Language = "Hinglish"
 
@@ -38,6 +40,7 @@ class PatchFieldRequest(BaseModel):
     current_record: dict
     correction_transcript: str = Field(..., min_length=1, max_length=1000)
     language: Language = Field(default="Hinglish")
+    model: Optional[str] = Field(default=None, max_length=64)
 
 
 class PatchFieldResponse(BaseModel):
@@ -47,6 +50,7 @@ class PatchFieldResponse(BaseModel):
     missing_field_prompt: Optional[str] = None
     regional_confirmation_reply: str
     parser_mode: ParserMode = "rule_engine"
+    model_used: Optional[str] = None
 
 
 class VisitCreate(ExtractedVisitFields):
@@ -72,4 +76,6 @@ class HealthResponse(BaseModel):
     status: str
     mode: ParserMode
     gemini_configured: bool
+    active_model: Optional[str] = None
+    available_models: list[str] = Field(default_factory=list)
     total_visits: int

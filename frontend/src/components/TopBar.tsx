@@ -13,6 +13,8 @@ import { HealthStatus, Language } from "../types";
 interface TopBarProps {
   language: Language;
   onLanguageChange: (lang: Language) => void;
+  selectedModel: string;
+  onModelChange: (model: string) => void;
   isOffline: boolean;
   simulatedOffline: boolean;
   onToggleSimulatedOffline: () => void;
@@ -26,6 +28,8 @@ const LANGUAGES: Language[] = ["Hinglish", "Kanglish", "Marathi-English"];
 export function TopBar({
   language,
   onLanguageChange,
+  selectedModel,
+  onModelChange,
   isOffline,
   simulatedOffline,
   onToggleSimulatedOffline,
@@ -34,6 +38,7 @@ export function TopBar({
   health,
 }: TopBarProps) {
   const isRuleEngine = !health || health.mode === "rule_engine";
+  const models = health?.available_models ?? [];
 
   return (
     <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
@@ -125,10 +130,24 @@ export function TopBar({
               Offline Clinical Rule-Engine Active — GEMINI_API_KEY not set
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 font-medium text-[#0F766E]">
-              <Sparkles className="h-3 w-3" />
-              AI Mode Active (Gemini)
-            </span>
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 font-medium text-[#0F766E]">
+              <Sparkles className="h-3 w-3 shrink-0" />
+              <span>AI Mode</span>
+              {models.length > 0 && (
+                <select
+                  aria-label="Gemini Flash model"
+                  value={selectedModel || health?.active_model || models[0]}
+                  onChange={(e) => onModelChange(e.target.value)}
+                  className="bg-transparent text-[11px] font-bold text-[#0F766E] focus:outline-none"
+                >
+                  {models.map((m) => (
+                    <option key={m} value={m} className="text-slate-900">
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
           )}
         </div>
       </div>

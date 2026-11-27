@@ -452,7 +452,7 @@ export function RecordTab({
                 Extracted via{" "}
                 <span className="font-semibold text-slate-700">
                   {extracted.parser_mode === "gemini"
-                    ? "Gemini 2.5 Flash"
+                    ? extracted.model_used || "Gemini AI"
                     : "Clinical Rule-Engine"}
                 </span>{" "}
                 — verify fields before saving

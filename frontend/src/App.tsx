@@ -42,6 +42,7 @@ function saveQueue(items: QueuedSyncItem[]): void {
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabKey>("record");
   const [language, setLanguage] = useState<Language>("Hinglish");
+  const [selectedModel, setSelectedModel] = useState<string>("");
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [visits, setVisits] = useState<VisitRecord[]>([]);
 
@@ -75,6 +76,9 @@ export default function App() {
     try {
       const [h, v] = await Promise.all([fetchHealth(), fetchVisits()]);
       setHealth(h);
+      if (h.active_model) {
+        setSelectedModel((prev) => prev || h.active_model || "");
+      }
       setVisits(v);
     } catch {
       // Backend might be unreachable temporarily
@@ -110,7 +114,11 @@ export default function App() {
           await createVisit(item.visitPayload);
           syncedCount += 1;
         } else {
-          const extracted = await extractVisit(item.transcript, item.language);
+          const extracted = await extractVisit(
+            item.transcript,
+            item.language,
+            selectedModel || undefined
+          );
           await createVisit({
             patient_name: extracted.patient_name || "Unnamed Beneficiary",
             visit_type: extracted.visit_type,
@@ -168,7 +176,7 @@ export default function App() {
     lang: Language
   ): Promise<ExtractedVisit | null> => {
     try {
-      return await extractVisit(transcript, lang);
+      return await extractVisit(transcript, lang, selectedModel || undefined);
     } catch (err) {
       showToast(
         err instanceof Error ? err.message : "Failed to extract visit.",
@@ -184,7 +192,12 @@ export default function App() {
     lang: Language
   ) => {
     try {
-      const res = await patchVisitField(current, correction, lang);
+      const res = await patchVisitField(
+        current,
+        correction,
+        lang,
+        selectedModel || undefined
+      );
       const updated: ExtractedVisit = {
         ...current,
         ...(res.updated_record as Partial<ExtractedVisit>),
@@ -192,6 +205,7 @@ export default function App() {
         missing_field_prompt: res.missing_field_prompt,
         regional_confirmation_reply: res.regional_confirmation_reply,
         parser_mode: res.parser_mode,
+        model_used: res.model_used,
       };
       showToast(
         res.patched_fields.length
@@ -280,6 +294,8 @@ export default function App() {
         <TopBar
           language={language}
           onLanguageChange={setLanguage}
+          selectedModel={selectedModel}
+          onModelChange={setSelectedModel}
           isOffline={isOffline}
           simulatedOffline={simulatedOffline}
           onToggleSimulatedOffline={() => setSimulatedOffline((v) => !v)}

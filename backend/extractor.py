@@ -1,4 +1,4 @@
-"""Dual-mode clinical extraction engine: Gemini 2.5 Flash + deterministic rule-engine fallback."""
+"""Dual-mode clinical extraction engine: Gemini Interactions API + deterministic rule-engine fallback."""
 
 import json
 import re
@@ -14,11 +14,80 @@ from clinical_rules import (
     parse_transcript_rule_engine,
     patch_record_rule_engine,
 )
-from config import load_settings
+from config import SUPPORTED_GEMINI_MODELS, load_settings
 from glossary import format_glossary_prompt_block
 from models import ParserMode
 
 ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+EXTRACT_JSON_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "patient_name": {"type": "string"},
+        "visit_type": {
+            "type": "string",
+            "enum": ["ANC", "Newborn", "Immunization", "General"],
+        },
+        "gestation_or_age": {"type": "string"},
+        "vitals_and_symptoms": {"type": "string"},
+        "interventions_given": {"type": "string"},
+        "risk_level": {"type": "string", "enum": ["ROUTINE", "HIGH_RISK"]},
+        "risk_reason": {"type": "string"},
+        "next_followup_date": {"type": "string"},
+        "missing_fields": {
+            "type": "array",
+            "items": {"type": "string", "enum": ["patient_name", "visit_type"]},
+        },
+        "regional_confirmation_reply": {"type": "string"},
+    },
+    "required": [
+        "patient_name",
+        "visit_type",
+        "gestation_or_age",
+        "vitals_and_symptoms",
+        "interventions_given",
+        "risk_level",
+        "risk_reason",
+        "next_followup_date",
+        "missing_fields",
+        "regional_confirmation_reply",
+    ],
+}
+
+PATCH_JSON_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "updated_record": {
+            "type": "object",
+            "properties": {
+                "patient_name": {"type": "string"},
+                "visit_type": {
+                    "type": "string",
+                    "enum": ["ANC", "Newborn", "Immunization", "General"],
+                },
+                "gestation_or_age": {"type": "string"},
+                "vitals_and_symptoms": {"type": "string"},
+                "interventions_given": {"type": "string"},
+                "risk_level": {"type": "string", "enum": ["ROUTINE", "HIGH_RISK"]},
+                "risk_reason": {"type": "string"},
+                "next_followup_date": {"type": "string"},
+            },
+            "required": [
+                "patient_name",
+                "visit_type",
+                "gestation_or_age",
+                "vitals_and_symptoms",
+                "interventions_given",
+                "risk_level",
+                "risk_reason",
+                "next_followup_date",
+            ],
+        },
+        "patched_fields": {"type": "array", "items": {"type": "string"}},
+        "regional_confirmation_reply": {"type": "string"},
+    },
+    "required": ["updated_record", "patched_fields", "regional_confirmation_reply"],
+}
 
 
 def is_gemini_configured() -> bool:
@@ -29,35 +98,79 @@ def get_parser_mode() -> ParserMode:
     return "gemini" if is_gemini_configured() else "rule_engine"
 
 
-async def _call_gemini_json(system_prompt: str, user_prompt: str) -> dict[str, Any] | None:
-    """Call Gemini in strict JSON mode using header auth; return None on failure."""
+def _candidate_models(preferred_model: str | None) -> list[str]:
+    """Build ordered deduplicated list of Gemini Flash models to try."""
+    settings = load_settings()
+    ordered: list[str] = []
+    if preferred_model and preferred_model.strip() in SUPPORTED_GEMINI_MODELS:
+        ordered.append(preferred_model.strip())
+    if settings.gemini_model and settings.gemini_model not in ordered:
+        ordered.append(settings.gemini_model)
+    for m in settings.gemini_fallback_models:
+        if m not in ordered:
+            ordered.append(m)
+    return ordered
+
+
+def _extract_json_from_interaction(data: dict[str, Any]) -> dict[str, Any] | None:
+    """Parse JSON text from the final model_output step of an Interactions API response."""
+    steps = data.get("steps") or []
+    for step in reversed(steps):
+        if step.get("type") == "model_output":
+            for block in step.get("content") or []:
+                if block.get("type") == "text" and block.get("text"):
+                    raw_text = str(block["text"]).strip()
+                    # Strip markdown fences if a model wraps JSON despite response_format
+                    if raw_text.startswith("```"):
+                        raw_text = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text)
+                    return json.loads(raw_text)
+    return None
+
+
+async def _call_gemini_interaction(
+    system_prompt: str,
+    user_prompt: str,
+    response_schema: dict[str, Any],
+    preferred_model: str | None = None,
+) -> tuple[dict[str, Any] | None, str | None]:
+    """
+    Call Gemini Interactions API (POST /v1/interactions) with header auth and automatic
+    failover across configured Gemini Flash models.
+    """
     settings = load_settings()
     if not settings.gemini_api_key:
-        return None
+        return None, None
 
-    endpoint = f"{settings.gemini_api_base}/{settings.gemini_model}:generateContent"
-    payload = {
-        "systemInstruction": {"parts": [{"text": system_prompt}]},
-        "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-        "generationConfig": {
-            "temperature": 0.1,
-            "responseMimeType": "application/json",
-        },
+    headers = {
+        "x-goog-api-key": settings.gemini_api_key,
+        "Api-Revision": settings.gemini_api_revision,
+        "Content-Type": "application/json",
     }
 
-    try:
-        async with httpx.AsyncClient(timeout=settings.gemini_timeout_seconds) as client:
-            resp = await client.post(
-                endpoint,
-                headers={"x-goog-api-key": settings.gemini_api_key},
-                json=payload,
-            )
-            resp.raise_for_status()
-            data = resp.json()
-            text = data["candidates"][0]["content"]["parts"][0]["text"]
-            return json.loads(text)
-    except Exception:
-        return None
+    async with httpx.AsyncClient(timeout=settings.gemini_timeout_seconds) as client:
+        for model_id in _candidate_models(preferred_model):
+            payload = {
+                "model": model_id,
+                "system_instruction": system_prompt,
+                "input": user_prompt,
+                "response_format": response_schema,
+                "store": False,
+            }
+            try:
+                resp = await client.post(
+                    settings.gemini_interactions_url,
+                    headers=headers,
+                    json=payload,
+                )
+                if resp.status_code != 200:
+                    continue
+                parsed = _extract_json_from_interaction(resp.json())
+                if isinstance(parsed, dict):
+                    return parsed, model_id
+            except Exception:
+                continue
+
+    return None, None
 
 
 def _sanitize_followup_date(raw_date: Any, fallback: str) -> str:
@@ -65,7 +178,11 @@ def _sanitize_followup_date(raw_date: Any, fallback: str) -> str:
     return candidate if ISO_DATE_RE.match(candidate) else fallback
 
 
-async def extract_visit(transcript: str, language: str = "Hinglish") -> dict[str, Any]:
+async def extract_visit(
+    transcript: str,
+    language: str = "Hinglish",
+    model: str | None = None,
+) -> dict[str, Any]:
     """Extract structured English RCH/ANMOL fields using Gemini or local rule engine."""
     if is_gemini_configured():
         today_str = date.today().isoformat()
@@ -77,19 +194,16 @@ async def extract_visit(transcript: str, language: str = "Hinglish") -> dict[str
             "Rules:\n"
             "1. Resolve mid-sentence self-corrections ('nahi', 'actually', 'sorry', 'wait') by keeping ONLY the corrected value.\n"
             "2. Translate all clinical content into crisp, standardized English suitable for RCH/ANMOL registers.\n"
-            "3. Return ONLY a JSON object with exact keys:\n"
-            "   patient_name (string, empty if not mentioned),\n"
-            "   visit_type ('ANC' | 'Newborn' | 'Immunization' | 'General'),\n"
-            "   gestation_or_age (string),\n"
-            "   vitals_and_symptoms (string),\n"
-            "   interventions_given (string),\n"
-            "   risk_level ('ROUTINE' | 'HIGH_RISK'),\n"
-            "   risk_reason (string),\n"
-            "   next_followup_date (YYYY-MM-DD),\n"
-            "   missing_fields (array of 'patient_name' or 'visit_type' if truly absent),\n"
-            "   regional_confirmation_reply (1-2 natural spoken sentences in the worker's selected language confirming what was logged, or asking for the missing field).\n"
+            "3. Set patient_name to empty string if no beneficiary/mother name is mentioned.\n"
+            "4. If 'Lakshmi avara magu' (Kannada) or '<Mother> ka baccha', format patient_name as 'Baby of <Mother>'.\n"
+            "5. Populate regional_confirmation_reply with 1-2 natural spoken sentences in the worker's selected language confirming what was logged (or asking for a missing field).\n"
         )
-        ai_result = await _call_gemini_json(system_prompt, f"Transcript: {transcript}")
+        ai_result, model_used = await _call_gemini_interaction(
+            system_prompt,
+            f"Transcript: {transcript}",
+            EXTRACT_JSON_SCHEMA,
+            preferred_model=model,
+        )
         if ai_result and isinstance(ai_result, dict):
             visit_type = ai_result.get("visit_type", "General")
             if visit_type not in ("ANC", "Newborn", "Immunization", "General"):
@@ -141,17 +255,21 @@ async def extract_visit(transcript: str, language: str = "Hinglish") -> dict[str
                 "missing_field_prompt": build_missing_prompt(missing, language),
                 "regional_confirmation_reply": reply,
                 "parser_mode": "gemini",
+                "model_used": model_used,
                 "raw_transcript": transcript,
                 "language": language,
             }
 
-    return parse_transcript_rule_engine(transcript, language)
+    fallback = parse_transcript_rule_engine(transcript, language)
+    fallback["model_used"] = None
+    return fallback
 
 
 async def patch_visit_field(
     current_record: dict[str, Any],
     correction_transcript: str,
     language: str = "Hinglish",
+    model: str | None = None,
 ) -> dict[str, Any]:
     """Patch only the targeted field(s) in current_record from a spoken correction."""
     if is_gemini_configured():
@@ -160,16 +278,18 @@ async def patch_visit_field(
             "You are AshaScribe. An ASHA worker is correcting ONE or MORE fields in an existing visit record.\n"
             f"Today's date is {today_str}. Language: {language}.\n"
             "Modify ONLY the fields mentioned in the correction transcript and keep all other fields unchanged.\n"
-            "Return JSON with keys:\n"
-            "  updated_record (object with the 8 clinical fields),\n"
-            "  patched_fields (array of changed field names),\n"
-            "  regional_confirmation_reply (short spoken confirmation in the worker's language)."
+            "Write regional_confirmation_reply as a short spoken confirmation in the worker's language."
         )
         user_prompt = (
             f"Current record: {json.dumps(current_record)}\n"
             f"Correction transcript: {correction_transcript}"
         )
-        ai_result = await _call_gemini_json(system_prompt, user_prompt)
+        ai_result, model_used = await _call_gemini_interaction(
+            system_prompt,
+            user_prompt,
+            PATCH_JSON_SCHEMA,
+            preferred_model=model,
+        )
         if ai_result and isinstance(ai_result.get("updated_record"), dict):
             updated = dict(ai_result["updated_record"])
             visit_type = updated.get("visit_type", "General")
@@ -204,6 +324,9 @@ async def patch_visit_field(
                 "missing_field_prompt": build_missing_prompt(missing, language),
                 "regional_confirmation_reply": reply,
                 "parser_mode": "gemini",
+                "model_used": model_used,
             }
 
-    return patch_record_rule_engine(current_record, correction_transcript, language)
+    fallback = patch_record_rule_engine(current_record, correction_transcript, language)
+    fallback["model_used"] = None
+    return fallback
