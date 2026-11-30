@@ -9,11 +9,15 @@ import {
   patchVisitField,
   toggleFollowup,
 } from "./api";
+import { ClinicalRecordPage } from "./components/ClinicalRecordPage";
+import { FaqsPage } from "./components/FaqsPage";
 import { FollowupsTab } from "./components/FollowupsTab";
-import { LandingPage } from "./components/LandingPage";
+import { HomePage } from "./components/HomePage";
 import { RecordTab } from "./components/RecordTab";
 import { RegisterTab } from "./components/RegisterTab";
+import { SiteLayout } from "./components/SiteLayout";
 import { TopBar } from "./components/TopBar";
+import { WorkflowPage } from "./components/WorkflowPage";
 import {
   DemoSample,
   ExtractedVisit,
@@ -25,6 +29,21 @@ import {
 } from "./types";
 
 const OFFLINE_QUEUE_KEY = "ashascribe_offline_queue";
+
+function normalizePath(raw: string): string {
+  const clean = raw.replace(/\/+$/, "") || "/";
+  return clean;
+}
+
+function tabFromPath(path: string): TabKey {
+  if (path === "/app/register") return "register";
+  if (path === "/app/followups") return "followups";
+  return "record";
+}
+
+function isAppRoute(path: string): boolean {
+  return path === "/app" || path.startsWith("/app/");
+}
 
 function loadQueue(): QueuedSyncItem[] {
   try {
@@ -42,9 +61,10 @@ function saveQueue(items: QueuedSyncItem[]): void {
 }
 
 export default function App() {
-  const [view, setView] = useState<"landing" | "app">("landing");
+  const [pathname, setPathname] = useState<string>(() =>
+    normalizePath(window.location.pathname)
+  );
   const [pendingDemo, setPendingDemo] = useState<DemoSample | null>(null);
-  const [activeTab, setActiveTab] = useState<TabKey>("record");
   const [language, setLanguage] = useState<Language>("Hinglish");
   const [selectedModel, setSelectedModel] = useState<string>("");
   const [health, setHealth] = useState<HealthStatus | null>(null);
@@ -62,6 +82,24 @@ export default function App() {
   } | null>(null);
 
   const isOffline = !browserOnline || simulatedOffline;
+  const activeTab: TabKey = tabFromPath(pathname);
+
+  const navigate = useCallback((targetPath: string) => {
+    const next = normalizePath(targetPath);
+    if (window.location.pathname !== next) {
+      window.history.pushState({}, "", next);
+    }
+    setPathname(next);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setPathname(normalizePath(window.location.pathname));
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
   const showToast = useCallback(
     (message: string, tone: "success" | "warn" | "error" = "success") => {
@@ -150,7 +188,7 @@ export default function App() {
       await refreshBackendData();
       showToast(`Synced ${syncedCount} queued offline visit(s) to Register.`, "success");
     }
-  }, [isOffline, isSyncing, refreshBackendData, showToast]);
+  }, [isOffline, isSyncing, refreshBackendData, selectedModel, showToast]);
 
   useEffect(() => {
     if (!isOffline && offlineQueue.length > 0) {
@@ -290,25 +328,44 @@ export default function App() {
     }
   };
 
-  const pendingFollowups = visits.filter((v) => !v.followup_completed).length;
-
   const handleLaunchApp = (sample?: DemoSample) => {
     if (sample) {
       setLanguage(sample.language);
       setPendingDemo(sample);
     }
-    setActiveTab("record");
-    setView("app");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    navigate("/app/record");
   };
 
-  if (view === "landing") {
+  const pendingFollowups = visits.filter((v) => !v.followup_completed).length;
+
+  if (!isAppRoute(pathname)) {
+    const publicPath =
+      pathname === "/workflow" ||
+      pathname === "/clinical-record" ||
+      pathname === "/faqs"
+        ? pathname
+        : "/";
+
     return (
-      <LandingPage
-        health={health}
-        totalVisits={visits.length}
-        onLaunchApp={handleLaunchApp}
-      />
+      <SiteLayout currentPath={publicPath} onNavigate={navigate}>
+        {publicPath === "/workflow" && (
+          <WorkflowPage onLaunchApp={() => handleLaunchApp()} />
+        )}
+        {publicPath === "/clinical-record" && (
+          <ClinicalRecordPage onLaunchApp={() => handleLaunchApp()} />
+        )}
+        {publicPath === "/faqs" && (
+          <FaqsPage onLaunchApp={() => handleLaunchApp()} />
+        )}
+        {publicPath === "/" && (
+          <HomePage
+            health={health}
+            totalVisits={visits.length}
+            onNavigate={navigate}
+            onLaunchApp={handleLaunchApp}
+          />
+        )}
+      </SiteLayout>
     );
   }
 
@@ -320,7 +377,7 @@ export default function App() {
           onLanguageChange={setLanguage}
           selectedModel={selectedModel}
           onModelChange={setSelectedModel}
-          onBackToFrontPage={() => setView("landing")}
+          onBackToFrontPage={() => navigate("/")}
           isOffline={isOffline}
           simulatedOffline={simulatedOffline}
           onToggleSimulatedOffline={() => setSimulatedOffline((v) => !v)}
@@ -377,7 +434,7 @@ export default function App() {
           <div className="grid grid-cols-3">
             <button
               type="button"
-              onClick={() => setActiveTab("record")}
+              onClick={() => navigate("/app/record")}
               className={`flex flex-col items-center justify-center gap-1 py-2.5 text-xs font-semibold transition ${
                 activeTab === "record"
                   ? "border-t-2 border-t-[#0F766E] text-[#0F766E]"
@@ -390,7 +447,7 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setActiveTab("register")}
+              onClick={() => navigate("/app/register")}
               className={`relative flex flex-col items-center justify-center gap-1 py-2.5 text-xs font-semibold transition ${
                 activeTab === "register"
                   ? "border-t-2 border-t-[#0F766E] text-[#0F766E]"
@@ -410,7 +467,7 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setActiveTab("followups")}
+              onClick={() => navigate("/app/followups")}
               className={`relative flex flex-col items-center justify-center gap-1 py-2.5 text-xs font-semibold transition ${
                 activeTab === "followups"
                   ? "border-t-2 border-t-[#0F766E] text-[#0F766E]"
