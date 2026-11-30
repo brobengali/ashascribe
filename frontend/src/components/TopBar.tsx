@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   CloudOff,
   Cpu,
   Globe,
@@ -15,6 +16,7 @@ interface TopBarProps {
   onLanguageChange: (lang: Language) => void;
   selectedModel: string;
   onModelChange: (model: string) => void;
+  onBackToFrontPage?: () => void;
   isOffline: boolean;
   simulatedOffline: boolean;
   onToggleSimulatedOffline: () => void;
@@ -30,6 +32,7 @@ export function TopBar({
   onLanguageChange,
   selectedModel,
   onModelChange,
+  onBackToFrontPage,
   isOffline,
   simulatedOffline,
   onToggleSimulatedOffline,
@@ -44,7 +47,18 @@ export function TopBar({
     <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
       <div className="px-4 py-3">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            {onBackToFrontPage && (
+              <button
+                type="button"
+                onClick={onBackToFrontPage}
+                title="Back to overview"
+                aria-label="Back to front page"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+            )}
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#0F766E] text-white shadow-sm">
               <Stethoscope className="h-5 w-5" />
             </div>

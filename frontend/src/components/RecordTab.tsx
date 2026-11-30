@@ -33,6 +33,8 @@ import {
 interface RecordTabProps {
   language: Language;
   onLanguageChange: (lang: Language) => void;
+  initialSample?: DemoSample | null;
+  onInitialSampleConsumed?: () => void;
   isOffline: boolean;
   onExtract: (transcript: string, lang: Language) => Promise<ExtractedVisit | null>;
   onPatchField: (
@@ -52,6 +54,8 @@ const VISIT_TYPES: VisitType[] = ["ANC", "Newborn", "Immunization", "General"];
 export function RecordTab({
   language,
   onLanguageChange,
+  initialSample,
+  onInitialSampleConsumed,
   isOffline,
   onExtract,
   onPatchField,
@@ -91,6 +95,17 @@ export function RecordTab({
       stopSpeaking();
     };
   }, []);
+
+  useEffect(() => {
+    if (!initialSample) return;
+    onLanguageChange(initialSample.language);
+    setTranscript(initialSample.transcript);
+    prevLengthRef.current = initialSample.transcript.length;
+    setBurstDetected(false);
+    void runExtraction(initialSample.transcript, initialSample.language);
+    onInitialSampleConsumed?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialSample]);
 
   const runExtraction = async (textToParse: string, targetLang: Language) => {
     const trimmed = textToParse.trim();

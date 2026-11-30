@@ -10,10 +10,12 @@ import {
   toggleFollowup,
 } from "./api";
 import { FollowupsTab } from "./components/FollowupsTab";
+import { LandingPage } from "./components/LandingPage";
 import { RecordTab } from "./components/RecordTab";
 import { RegisterTab } from "./components/RegisterTab";
 import { TopBar } from "./components/TopBar";
 import {
+  DemoSample,
   ExtractedVisit,
   HealthStatus,
   Language,
@@ -40,6 +42,8 @@ function saveQueue(items: QueuedSyncItem[]): void {
 }
 
 export default function App() {
+  const [view, setView] = useState<"landing" | "app">("landing");
+  const [pendingDemo, setPendingDemo] = useState<DemoSample | null>(null);
   const [activeTab, setActiveTab] = useState<TabKey>("record");
   const [language, setLanguage] = useState<Language>("Hinglish");
   const [selectedModel, setSelectedModel] = useState<string>("");
@@ -288,6 +292,26 @@ export default function App() {
 
   const pendingFollowups = visits.filter((v) => !v.followup_completed).length;
 
+  const handleLaunchApp = (sample?: DemoSample) => {
+    if (sample) {
+      setLanguage(sample.language);
+      setPendingDemo(sample);
+    }
+    setActiveTab("record");
+    setView("app");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  if (view === "landing") {
+    return (
+      <LandingPage
+        health={health}
+        totalVisits={visits.length}
+        onLaunchApp={handleLaunchApp}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#F8F9FA] text-slate-900 sm:py-4">
       <div className="mx-auto flex min-h-screen max-w-xl flex-col bg-[#F8F9FA] sm:min-h-[calc(100vh-2rem)] sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
@@ -296,6 +320,7 @@ export default function App() {
           onLanguageChange={setLanguage}
           selectedModel={selectedModel}
           onModelChange={setSelectedModel}
+          onBackToFrontPage={() => setView("landing")}
           isOffline={isOffline}
           simulatedOffline={simulatedOffline}
           onToggleSimulatedOffline={() => setSimulatedOffline((v) => !v)}
@@ -325,6 +350,8 @@ export default function App() {
             <RecordTab
               language={language}
               onLanguageChange={setLanguage}
+              initialSample={pendingDemo}
+              onInitialSampleConsumed={() => setPendingDemo(null)}
               isOffline={isOffline}
               onExtract={handleExtract}
               onPatchField={handlePatchField}
