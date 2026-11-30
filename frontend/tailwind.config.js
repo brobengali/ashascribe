@@ -4,12 +4,12 @@ export default {
   theme: {
     extend: {
       colors: {
-        medical: {
-          50: "#F0FDFA",
-          100: "#CCFBF1",
-          600: "#0D9488",
-          700: "#0F766E",
-          800: "#115E59",
+        brinjal: {
+          50: "#FAF5FE",
+          100: "#EDE9FE",
+          500: "#8B5CF6",
+          700: "#6D28D9",
+          800: "#5B21B6",
         },
       },
     },

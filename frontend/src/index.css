@@ -8,7 +8,7 @@
   }
 
   body {
-    background-color: #f7f8fa;
+    background-color: #f7f6fa;
     color: #191a23;
     font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
       "Segoe UI", Roboto, sans-serif;
@@ -17,15 +17,15 @@
 }
 
 .stu-canvas {
-  background-color: #f7f8fa;
-  background-image: radial-gradient(circle, #d6dce5 1px, transparent 1.4px);
+  background-color: #f7f6fa;
+  background-image: radial-gradient(circle, #d9d5e2 1px, transparent 1.4px);
   background-size: 28px 28px;
   background-position: 14px 6px;
 }
 
 .stu-stage-dots {
-  background-color: #f0fdfa;
-  background-image: radial-gradient(circle, #bceee5 1px, transparent 1.4px);
+  background-color: #faf5fe;
+  background-image: radial-gradient(circle, #e6dbf8 1px, transparent 1.4px);
   background-size: 18px 18px;
   background-position: 9px 9px;
 }
@@ -36,34 +36,37 @@
   box-shadow: 3px 3px 0 #191a23;
 }
 
-.stu-card-teal {
-  background-color: #f0fdfa;
+.stu-card-purple {
+  background-color: #f6f2ff;
   border: 1.5px solid #191a23;
-  box-shadow: 5px 5px 0 #0f766e;
+  box-shadow: 5px 5px 0 #8b5cf6;
 }
 
 .stu-card-muted {
-  background-color: #f1f2f6;
-  border: 1.5px solid #b6bcc8;
-  box-shadow: 3px 3px 0 #b6bcc8;
+  background-color: #f1f0f4;
+  border: 1.5px solid #bcb7c5;
+  box-shadow: 3px 3px 0 #bcb7c5;
 }
 
 .stu-btn-primary {
-  background: linear-gradient(180deg, #14b8a6 0%, #0f766e 58%, #0d665f 100%);
+  background: linear-gradient(180deg, #a78bfa 0%, #8b5cf6 58%, #7f4ff2 100%);
   border: 1.5px solid #191a23;
   color: #ffffff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 3px 3px 0 #191a23;
-  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(76, 29, 149, 0.18), 3px 3px 0 #191a23;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
 }
 
 .stu-btn-primary:hover {
+  background: linear-gradient(180deg, #9a7cf7 0%, #7c4ef0 58%, #6f40e6 100%);
   transform: translate(-1px, -1px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 4px 4px 0 #191a23;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(76, 29, 149, 0.18), 4px 4px 0 #191a23;
 }
 
 .stu-btn-primary:active {
   transform: translate(2px, 2px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 1px 1px 0 #191a23;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 1px 1px 0 #191a23;
 }
 
 .stu-btn-secondary {
@@ -75,7 +78,7 @@
 }
 
 .stu-btn-secondary:hover {
-  background-color: #f0fdfa;
+  background-color: #f6f2ff;
   transform: translate(-1px, -1px);
   box-shadow: 3px 3px 0 #191a23;
 }

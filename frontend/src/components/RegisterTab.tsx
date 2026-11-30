@@ -50,7 +50,7 @@ export function RegisterTab({ visits, onDeleteVisit }: RegisterTabProps) {
         <a
           href={getCsvExportUrl()}
           download="ashascribe_rch_register.csv"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F766E] px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#115E59]"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#6D28D9] px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#5B21B6]"
         >
           <Download className="h-3.5 w-3.5" />
           <span>Export CSV</span>
@@ -68,7 +68,7 @@ export function RegisterTab({ visits, onDeleteVisit }: RegisterTabProps) {
               onClick={() => setFilter(f.key)}
               className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                 active
-                  ? "border-[#0F766E] bg-[#0F766E] text-white"
+                  ? "border-[#6D28D9] bg-[#6D28D9] text-white"
                   : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
               }`}
             >

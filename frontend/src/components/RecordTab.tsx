@@ -310,7 +310,7 @@ export function RecordTab({
     if (isFieldPatched(field)) {
       return "border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-300/60";
     }
-    return "border-slate-300 bg-white focus:border-[#0F766E] focus:ring-1 focus:ring-[#0F766E]";
+    return "border-slate-300 bg-white focus:border-[#6D28D9] focus:ring-1 focus:ring-[#6D28D9]";
   };
 
   return (
@@ -319,7 +319,7 @@ export function RecordTab({
       <section className="stu-card rounded-2xl p-4">
         <div className="mb-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <Sparkles className="h-4 w-4 text-[#0F766E]" />
+            <Sparkles className="h-4 w-4 text-[#6D28D9]" />
             <h2 className="text-sm font-bold text-slate-900">
               Voice Dictation Dropzone
             </h2>
@@ -337,11 +337,11 @@ export function RecordTab({
           value={transcript}
           onChange={(e) => handleTranscriptChange(e.target.value)}
           placeholder="Click or speak with Wispr Flow in Hinglish, Kanglish, or Marathi-English... (e.g. 'Sunita Devi, 7th month ANC, BP 140 by 90...')"
-          className="w-full resize-none rounded-lg border border-slate-300 bg-[#F8F9FA] p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0F766E] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20"
+          className="w-full resize-none rounded-lg border border-slate-300 bg-[#F8F9FA] p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#6D28D9] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#6D28D9]/20"
         />
 
         {burstDetected && (
-          <div className="mt-2 flex items-center gap-1.5 text-xs font-medium text-[#0F766E]">
+          <div className="mt-2 flex items-center gap-1.5 text-xs font-medium text-[#6D28D9]">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
             <span>Rapid dictation detected — auto-extracting in 0.9s...</span>
           </div>
@@ -396,7 +396,7 @@ export function RecordTab({
             className={`flex h-16 w-16 items-center justify-center rounded-full shadow-md transition active:scale-95 ${
               isListening
                 ? "animate-pulse bg-red-600 text-white ring-4 ring-red-200"
-                : "bg-[#0F766E] text-white hover:bg-[#115E59]"
+                : "bg-[#6D28D9] text-white hover:bg-[#5B21B6]"
             }`}
             aria-label={isListening ? "Stop speaking" : "Tap to Speak"}
           >
@@ -424,10 +424,10 @@ export function RecordTab({
                 key={sample.id}
                 type="button"
                 onClick={() => handleDemoClick(sample)}
-                className="group rounded-lg border border-slate-200 bg-[#F8F9FA] p-2.5 text-left transition hover:border-[#0F766E] hover:bg-teal-50/40"
+                className="group rounded-lg border border-slate-200 bg-[#F8F9FA] p-2.5 text-left transition hover:border-[#6D28D9] hover:bg-violet-50/40"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-slate-800 group-hover:text-[#0F766E]">
+                  <span className="text-xs font-bold text-slate-800 group-hover:text-[#6D28D9]">
                     {sample.label}
                   </span>
                   <span
@@ -502,9 +502,9 @@ export function RecordTab({
           )}
 
           {/* Spoken Read-Back Banner */}
-          <div className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-teal-200 bg-teal-50/70 px-3 py-2">
+          <div className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-violet-200 bg-violet-50/70 px-3 py-2">
             <p className="text-xs font-medium text-slate-800">
-              <span className="font-bold text-[#0F766E]">Spoken Reply: </span>
+              <span className="font-bold text-[#6D28D9]">Spoken Reply: </span>
               {extracted.regional_confirmation_reply}
             </p>
             <div className="flex shrink-0 items-center gap-1">
@@ -514,7 +514,7 @@ export function RecordTab({
                   speakConfirmation(extracted.regional_confirmation_reply, false)
                 }
                 title="Replay spoken confirmation"
-                className="rounded-md border border-teal-200 bg-white p-1.5 text-[#0F766E] hover:bg-teal-100"
+                className="rounded-md border border-violet-200 bg-white p-1.5 text-[#6D28D9] hover:bg-violet-100"
               >
                 <Volume2 className="h-3.5 w-3.5" />
               </button>
@@ -661,7 +661,7 @@ export function RecordTab({
                   type="text"
                   value={extracted.risk_reason}
                   onChange={(e) => updateExtractedField("risk_reason", e.target.value)}
-                  className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0F766E] focus:outline-none"
+                  className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#6D28D9] focus:outline-none"
                 />
               </div>
             </div>
@@ -679,7 +679,7 @@ export function RecordTab({
                 className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition ${
                   isListeningFix
                     ? "animate-pulse border-red-400 bg-red-600 text-white"
-                    : "border-slate-300 bg-white text-[#0F766E] hover:bg-teal-50"
+                    : "border-slate-300 bg-white text-[#6D28D9] hover:bg-violet-50"
                 }`}
                 title="Speak a single-field correction"
               >
@@ -696,7 +696,7 @@ export function RecordTab({
                   }
                 }}
                 placeholder='e.g. "Name Sangeeta Devi hai" or "BP 130 by 80 hai"'
-                className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-[#0F766E] focus:outline-none"
+                className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-[#6D28D9] focus:outline-none"
               />
               <button
                 type="button"

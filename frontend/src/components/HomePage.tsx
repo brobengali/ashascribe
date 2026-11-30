@@ -33,7 +33,7 @@ export function HomePage({
                 key={chip.num}
                 className="stu-card flex items-center gap-2.5 rounded-full px-3.5 py-2 text-left"
               >
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#191a23] bg-[#CCFBF1] font-mono text-xs font-bold text-[#0F766E]">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#191a23] bg-[#EDE9FE] font-mono text-xs font-bold text-[#6D28D9]">
                   {chip.num}
                 </span>
                 <span className="text-xs font-semibold text-[#191a23] sm:text-sm">
@@ -48,14 +48,14 @@ export function HomePage({
             type="button"
             onClick={() => onLaunchApp()}
             aria-label="Open voice logger"
-            className="group relative flex h-24 w-24 items-center justify-center rounded-full border-[2px] border-[#191a23] bg-white shadow-[4px_4px_0_#191a23] transition hover:-translate-y-0.5 hover:bg-[#F0FDFA]"
+            className="group relative flex h-24 w-24 items-center justify-center rounded-full border-[2px] border-[#191a23] bg-white shadow-[4px_4px_0_#191a23] transition hover:-translate-y-0.5 hover:bg-[#F6F2FF]"
           >
-            <span className="absolute -inset-2 rounded-full border border-dashed border-[#0F766E]/40" />
-            <Mic className="h-10 w-10 text-[#0F766E] transition group-hover:scale-110" />
+            <span className="absolute -inset-2 rounded-full border border-dashed border-[#6D28D9]/40" />
+            <Mic className="h-10 w-10 text-[#6D28D9] transition group-hover:scale-110" />
           </button>
         </div>
 
-        <p className="mt-6 inline-flex items-center gap-1.5 rounded-full border border-[#191a23]/20 bg-white px-3.5 py-1 text-xs font-bold text-[#0F766E]">
+        <p className="mt-6 inline-flex items-center gap-1.5 rounded-full border border-[#191a23]/20 bg-white px-3.5 py-1 text-xs font-bold text-[#6D28D9]">
           <Sparkles className="h-3.5 w-3.5" />
           <span>
             {health?.mode === "gemini"
@@ -68,13 +68,13 @@ export function HomePage({
           Log home visits by voice.
           <br />
           Skip the{" "}
-          <span className="relative inline-block text-[#0F766E]">
+          <span className="relative inline-block text-[#6D28D9]">
             English portal
             <svg
               viewBox="0 0 200 14"
               preserveAspectRatio="none"
               aria-hidden="true"
-              className="absolute -bottom-1.5 left-0 h-3 w-full text-[#14B8A6]"
+              className="absolute -bottom-1.5 left-0 h-3 w-full text-[#8B5CF6]"
             >
               <path
                 d="M3 9 C 40 2, 78 13, 118 7 S 176 3, 197 8"
@@ -121,19 +121,19 @@ export function HomePage({
       {/* 3 Hard-Shadow Stat Cards (Studojo #proof pattern) */}
       <section className="mt-16 grid gap-5 sm:grid-cols-3">
         <div className="stu-card rounded-2xl p-6">
-          <p className="text-4xl font-extrabold tracking-tight text-[#0F766E]">7</p>
+          <p className="text-4xl font-extrabold tracking-tight text-[#6D28D9]">7</p>
           <p className="mt-1.5 text-sm font-semibold text-slate-700">
             Standardized RCH / ANMOL English fields extracted per voice visit
           </p>
         </div>
         <div className="stu-card rounded-2xl p-6">
-          <p className="text-4xl font-extrabold tracking-tight text-[#0F766E]">3</p>
+          <p className="text-4xl font-extrabold tracking-tight text-[#6D28D9]">3</p>
           <p className="mt-1.5 text-sm font-semibold text-slate-700">
             Code-mixed Indian languages (Hinglish, Kanglish, Marathi-English)
           </p>
         </div>
         <div className="stu-card rounded-2xl p-6">
-          <p className="text-4xl font-extrabold tracking-tight text-[#0F766E]">
+          <p className="text-4xl font-extrabold tracking-tight text-[#6D28D9]">
             {totalVisits}
           </p>
           <p className="mt-1.5 text-sm font-semibold text-slate-700">
@@ -159,7 +159,7 @@ export function HomePage({
               e.preventDefault();
               onNavigate("/clinical-record");
             }}
-            className="inline-flex items-center gap-1 text-sm font-bold text-[#0F766E] hover:underline"
+            className="inline-flex items-center gap-1 text-sm font-bold text-[#6D28D9] hover:underline"
           >
             Inspect 7-field schema <ArrowRight className="h-4 w-4" />
           </a>
@@ -188,7 +188,7 @@ export function HomePage({
                     {sample.riskBadge === "HIGH_RISK" ? "HIGH RISK" : "ROUTINE"}
                   </span>
                 </div>
-                <h3 className="mt-3 text-base font-bold text-[#191a23] group-hover:text-[#0F766E]">
+                <h3 className="mt-3 text-base font-bold text-[#191a23] group-hover:text-[#6D28D9]">
                   {sample.label}
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-slate-600">
@@ -196,7 +196,7 @@ export function HomePage({
                 </p>
               </div>
 
-              <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#0F766E]">
+              <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#6D28D9]">
                 Run in Voice Logger <ArrowRight className="h-3.5 w-3.5" />
               </span>
             </button>

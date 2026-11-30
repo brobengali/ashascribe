@@ -371,7 +371,7 @@ export default function App() {
 
   return (
     <div className="stu-canvas min-h-screen text-[#191a23] sm:py-4">
-      <div className="mx-auto flex min-h-screen max-w-xl flex-col bg-[#f7f8fa] sm:min-h-[calc(100vh-2rem)] sm:overflow-hidden sm:rounded-2xl sm:border-[1.5px] sm:border-[#191a23] sm:shadow-[4px_4px_0_#191a23]">
+      <div className="mx-auto flex min-h-screen max-w-xl flex-col bg-[#f7f6fa] sm:min-h-[calc(100vh-2rem)] sm:overflow-hidden sm:rounded-2xl sm:border-[1.5px] sm:border-[#191a23] sm:shadow-[4px_4px_0_#191a23]">
         <TopBar
           language={language}
           onLanguageChange={setLanguage}
@@ -437,7 +437,7 @@ export default function App() {
               onClick={() => navigate("/app/record")}
               className={`flex flex-col items-center justify-center gap-1 py-2.5 text-xs font-semibold transition ${
                 activeTab === "record"
-                  ? "border-t-2 border-t-[#0F766E] text-[#0F766E]"
+                  ? "border-t-2 border-t-[#6D28D9] text-[#6D28D9]"
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
@@ -450,7 +450,7 @@ export default function App() {
               onClick={() => navigate("/app/register")}
               className={`relative flex flex-col items-center justify-center gap-1 py-2.5 text-xs font-semibold transition ${
                 activeTab === "register"
-                  ? "border-t-2 border-t-[#0F766E] text-[#0F766E]"
+                  ? "border-t-2 border-t-[#6D28D9] text-[#6D28D9]"
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
@@ -470,7 +470,7 @@ export default function App() {
               onClick={() => navigate("/app/followups")}
               className={`relative flex flex-col items-center justify-center gap-1 py-2.5 text-xs font-semibold transition ${
                 activeTab === "followups"
-                  ? "border-t-2 border-t-[#0F766E] text-[#0F766E]"
+                  ? "border-t-2 border-t-[#6D28D9] text-[#6D28D9]"
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >

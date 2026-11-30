@@ -59,7 +59,7 @@ export function TopBar({
                 <ArrowLeft className="h-4 w-4" />
               </button>
             )}
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#0F766E] text-white shadow-sm">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#6D28D9] text-white shadow-sm">
               <Stethoscope className="h-5 w-5" />
             </div>
             <div>
@@ -79,7 +79,7 @@ export function TopBar({
                 aria-label="Spoken language"
                 value={language}
                 onChange={(e) => onLanguageChange(e.target.value as Language)}
-                className="rounded-lg border border-slate-300 bg-white py-1.5 pl-7 pr-2 text-xs font-semibold text-slate-800 shadow-sm focus:border-[#0F766E] focus:outline-none focus:ring-1 focus:ring-[#0F766E]"
+                className="rounded-lg border border-slate-300 bg-white py-1.5 pl-7 pr-2 text-xs font-semibold text-slate-800 shadow-sm focus:border-[#6D28D9] focus:outline-none focus:ring-1 focus:ring-[#6D28D9]"
               >
                 {LANGUAGES.map((lang) => (
                   <option key={lang} value={lang}>
@@ -140,11 +140,11 @@ export function TopBar({
 
           {isRuleEngine ? (
             <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 font-medium text-slate-700">
-              <Cpu className="h-3 w-3 text-[#0F766E]" />
+              <Cpu className="h-3 w-3 text-[#6D28D9]" />
               Offline Clinical Rule-Engine Active — GEMINI_API_KEY not set
             </span>
           ) : (
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 font-medium text-[#0F766E]">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-2.5 py-0.5 font-medium text-[#6D28D9]">
               <Sparkles className="h-3 w-3 shrink-0" />
               <span>AI Mode</span>
               {models.length > 0 && (
@@ -152,7 +152,7 @@ export function TopBar({
                   aria-label="Gemini Flash model"
                   value={selectedModel || health?.active_model || models[0]}
                   onChange={(e) => onModelChange(e.target.value)}
-                  className="bg-transparent text-[11px] font-bold text-[#0F766E] focus:outline-none"
+                  className="bg-transparent text-[11px] font-bold text-[#6D28D9] focus:outline-none"
                 >
                   {models.map((m) => (
                     <option key={m} value={m} className="text-slate-900">

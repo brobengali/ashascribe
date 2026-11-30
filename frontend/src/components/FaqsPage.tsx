@@ -34,7 +34,7 @@ export function FaqsPage({ onLaunchApp }: FaqsPageProps) {
   return (
     <div className="mx-auto max-w-[780px] px-4 pb-20 pt-12 sm:px-6 sm:pt-16">
       <header className="text-center">
-        <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#0F766E]">
+        <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#6D28D9]">
           Questions people ask
         </p>
         <h1 className="mt-2 text-3xl font-bold tracking-[-0.03em] text-[#191a23] sm:text-5xl">
@@ -57,7 +57,7 @@ export function FaqsPage({ onLaunchApp }: FaqsPageProps) {
                   {item.q}
                 </span>
                 <Plus
-                  className={`h-5 w-5 shrink-0 text-[#0F766E] transition-transform ${
+                  className={`h-5 w-5 shrink-0 text-[#6D28D9] transition-transform ${
                     open ? "rotate-45" : ""
                   }`}
                 />

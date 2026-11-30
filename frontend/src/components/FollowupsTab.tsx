@@ -99,7 +99,7 @@ export function FollowupsTab({ visits, onToggleFollowup }: FollowupsTabProps) {
                 <button
                   type="button"
                   onClick={() => void onToggleFollowup(v.id, !v.followup_completed)}
-                  className="mt-0.5 shrink-0 text-[#0F766E] hover:opacity-80"
+                  className="mt-0.5 shrink-0 text-[#6D28D9] hover:opacity-80"
                   aria-label={
                     v.followup_completed ? "Mark follow-up pending" : "Mark follow-up completed"
                   }
@@ -162,7 +162,7 @@ export function FollowupsTab({ visits, onToggleFollowup }: FollowupsTabProps) {
     <div className="space-y-4">
       <div className="stu-card flex items-center justify-between rounded-2xl p-4">
         <div className="flex items-center gap-2">
-          <CalendarClock className="h-5 w-5 text-[#0F766E]" />
+          <CalendarClock className="h-5 w-5 text-[#6D28D9]" />
           <div>
             <h2 className="text-sm font-bold text-slate-900">
               ASHA Follow-up Checklist
@@ -186,7 +186,7 @@ export function FollowupsTab({ visits, onToggleFollowup }: FollowupsTabProps) {
         upcoming7Days,
         "No follow-ups scheduled in the next 7 days."
       )}
-      {renderGroup("Later", "text-[#0F766E]", later, "No later follow-ups scheduled.")}
+      {renderGroup("Later", "text-[#6D28D9]", later, "No later follow-ups scheduled.")}
     </div>
   );
 }

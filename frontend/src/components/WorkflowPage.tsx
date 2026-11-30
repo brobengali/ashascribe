@@ -8,7 +8,7 @@ export function WorkflowPage({ onLaunchApp }: WorkflowPageProps) {
   return (
     <div className="mx-auto max-w-[1120px] px-4 pb-20 pt-12 sm:px-6 sm:pt-16">
       <header className="max-w-2xl">
-        <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#0F766E]">
+        <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#6D28D9]">
           How AshaScribe works
         </p>
         <h1 className="mt-2 text-3xl font-bold tracking-[-0.03em] text-[#191a23] sm:text-5xl">
@@ -21,7 +21,7 @@ export function WorkflowPage({ onLaunchApp }: WorkflowPageProps) {
         {/* Step 1: Voice Call / Dictation Example */}
         <li className="stu-card flex flex-col justify-between overflow-hidden rounded-[22px] p-5">
           <div>
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border-[1.5px] border-[#191a23] bg-[#CCFBF1] font-mono text-sm font-bold text-[#0F766E]">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border-[1.5px] border-[#191a23] bg-[#EDE9FE] font-mono text-sm font-bold text-[#6D28D9]">
               1
             </span>
             <h2 className="mt-3 text-xl font-bold text-[#191a23]">
@@ -34,7 +34,7 @@ export function WorkflowPage({ onLaunchApp }: WorkflowPageProps) {
           </div>
 
           <figure className="stu-stage-dots relative -mx-5 -mb-5 mt-5 border-t-[1.5px] border-[#191a23] px-4 pb-5 pt-11">
-            <figcaption className="absolute left-4 top-3 rounded-full border border-[#0F766E]/30 bg-white px-2.5 py-0.5 font-mono text-xs font-semibold text-[#0F766E]">
+            <figcaption className="absolute left-4 top-3 rounded-full border border-[#6D28D9]/30 bg-white px-2.5 py-0.5 font-mono text-xs font-semibold text-[#6D28D9]">
               Example
             </figcaption>
             <div className="stu-card rounded-2xl p-3.5 text-xs">
@@ -47,14 +47,14 @@ export function WorkflowPage({ onLaunchApp }: WorkflowPageProps) {
               </div>
               <p className="mt-2.5 rounded-xl bg-[#f7f8fa] p-2.5 text-slate-800">
                 "Sunita Devi, 6th month,{" "}
-                <span className="font-bold text-[#0F766E]">nahi 7th month</span>{" "}
+                <span className="font-bold text-[#6D28D9]">nahi 7th month</span>{" "}
                 ANC visit, BP thoda high tha 140 by 90, iron tablets de diye hain."
               </p>
               <div className="mt-2.5 flex flex-wrap gap-1.5">
                 <span className="rounded-full border border-[#191a23]/20 bg-white px-2.5 py-0.5 font-semibold">
                   Sunita Devi
                 </span>
-                <span className="rounded-full border border-[#0F766E]/30 bg-teal-50 px-2.5 py-0.5 font-semibold text-[#0F766E]">
+                <span className="rounded-full border border-[#6D28D9]/30 bg-violet-50 px-2.5 py-0.5 font-semibold text-[#6D28D9]">
                   7th month
                 </span>
                 <span className="rounded-full border border-red-300 bg-red-50 px-2.5 py-0.5 font-semibold text-red-800">
@@ -68,7 +68,7 @@ export function WorkflowPage({ onLaunchApp }: WorkflowPageProps) {
         {/* Step 2: Structured RCH Fields Example */}
         <li className="stu-card flex flex-col justify-between overflow-hidden rounded-[22px] p-5">
           <div>
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border-[1.5px] border-[#191a23] bg-[#CCFBF1] font-mono text-sm font-bold text-[#0F766E]">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border-[1.5px] border-[#191a23] bg-[#EDE9FE] font-mono text-sm font-bold text-[#6D28D9]">
               2
             </span>
             <h2 className="mt-3 text-xl font-bold text-[#191a23]">
@@ -81,7 +81,7 @@ export function WorkflowPage({ onLaunchApp }: WorkflowPageProps) {
           </div>
 
           <figure className="stu-stage-dots relative -mx-5 -mb-5 mt-5 border-t-[1.5px] border-[#191a23] px-4 pb-5 pt-11">
-            <figcaption className="absolute left-4 top-3 rounded-full border border-[#0F766E]/30 bg-white px-2.5 py-0.5 font-mono text-xs font-semibold text-[#0F766E]">
+            <figcaption className="absolute left-4 top-3 rounded-full border border-[#6D28D9]/30 bg-white px-2.5 py-0.5 font-mono text-xs font-semibold text-[#6D28D9]">
               Example
             </figcaption>
             <div className="stu-card rounded-2xl p-3.5 text-xs">
@@ -112,7 +112,7 @@ export function WorkflowPage({ onLaunchApp }: WorkflowPageProps) {
         {/* Step 3: Risk Triage + Speak a Fix */}
         <li className="stu-card flex flex-col justify-between overflow-hidden rounded-[22px] p-5">
           <div>
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border-[1.5px] border-[#191a23] bg-[#CCFBF1] font-mono text-sm font-bold text-[#0F766E]">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border-[1.5px] border-[#191a23] bg-[#EDE9FE] font-mono text-sm font-bold text-[#6D28D9]">
               3
             </span>
             <h2 className="mt-3 text-xl font-bold text-[#191a23]">
@@ -125,7 +125,7 @@ export function WorkflowPage({ onLaunchApp }: WorkflowPageProps) {
           </div>
 
           <figure className="stu-stage-dots relative -mx-5 -mb-5 mt-5 border-t-[1.5px] border-[#191a23] px-4 pb-5 pt-11">
-            <figcaption className="absolute left-4 top-3 rounded-full border border-[#0F766E]/30 bg-white px-2.5 py-0.5 font-mono text-xs font-semibold text-[#0F766E]">
+            <figcaption className="absolute left-4 top-3 rounded-full border border-[#6D28D9]/30 bg-white px-2.5 py-0.5 font-mono text-xs font-semibold text-[#6D28D9]">
               Example
             </figcaption>
             <div className="stu-card rounded-2xl p-3.5 text-xs">
@@ -154,7 +154,7 @@ export function WorkflowPage({ onLaunchApp }: WorkflowPageProps) {
         {/* Step 4: Offline Sync & RCH Export */}
         <li className="stu-card flex flex-col justify-between overflow-hidden rounded-[22px] p-5">
           <div>
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border-[1.5px] border-[#191a23] bg-[#CCFBF1] font-mono text-sm font-bold text-[#0F766E]">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border-[1.5px] border-[#191a23] bg-[#EDE9FE] font-mono text-sm font-bold text-[#6D28D9]">
               4
             </span>
             <h2 className="mt-3 text-xl font-bold text-[#191a23]">
@@ -167,7 +167,7 @@ export function WorkflowPage({ onLaunchApp }: WorkflowPageProps) {
           </div>
 
           <figure className="stu-stage-dots relative -mx-5 -mb-5 mt-5 border-t-[1.5px] border-[#191a23] px-4 pb-5 pt-11">
-            <figcaption className="absolute left-4 top-3 rounded-full border border-[#0F766E]/30 bg-white px-2.5 py-0.5 font-mono text-xs font-semibold text-[#0F766E]">
+            <figcaption className="absolute left-4 top-3 rounded-full border border-[#6D28D9]/30 bg-white px-2.5 py-0.5 font-mono text-xs font-semibold text-[#6D28D9]">
               Example
             </figcaption>
             <div className="stu-card rounded-2xl p-3.5 text-xs">
@@ -179,7 +179,7 @@ export function WorkflowPage({ onLaunchApp }: WorkflowPageProps) {
               </div>
               <div className="mt-2.5 flex items-center justify-between">
                 <span className="text-slate-600">ashascribe_rch_register.csv</span>
-                <span className="rounded-full border border-[#191a23] bg-[#0F766E] px-2.5 py-1 text-[11px] font-bold text-white">
+                <span className="rounded-full border border-[#191a23] bg-[#6D28D9] px-2.5 py-1 text-[11px] font-bold text-white">
                   Export CSV
                 </span>
               </div>
@@ -194,7 +194,7 @@ export function WorkflowPage({ onLaunchApp }: WorkflowPageProps) {
           <span className="block text-slate-500">Paper registers slow down care.</span>
           <span>
             With AshaScribe, it takes{" "}
-            <span className="bg-gradient-to-b from-transparent via-[#CCFBF1] to-[#CCFBF1] px-1 text-[#0F766E]">
+            <span className="bg-gradient-to-b from-transparent via-[#EDE9FE] to-[#EDE9FE] px-1 text-[#6D28D9]">
               one voice note.
             </span>
           </span>
@@ -233,25 +233,25 @@ export function WorkflowPage({ onLaunchApp }: WorkflowPageProps) {
             </span>
           </div>
 
-          <div className="stu-card-teal rounded-[22px] p-6 lg:col-span-5">
+          <div className="stu-card-purple rounded-[22px] p-6 lg:col-span-5">
             <h3 className="text-xl font-bold text-[#191a23]">
               Logging by voice with AshaScribe
             </h3>
             <ul className="mt-5 space-y-3.5 text-sm text-[#191a23] sm:text-base">
               <li className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#191a23] bg-[#0F766E] text-white">
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#191a23] bg-[#6D28D9] text-white">
                   <Check className="h-3.5 w-3.5" />
                 </span>
                 <span>Speak Hinglish, Kanglish, or Marathi-English right at the doorstep.</span>
               </li>
               <li className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#191a23] bg-[#0F766E] text-white">
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#191a23] bg-[#6D28D9] text-white">
                   <Check className="h-3.5 w-3.5" />
                 </span>
                 <span>Automatic self-correction &amp; single-field voice patches.</span>
               </li>
               <li className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#191a23] bg-[#0F766E] text-white">
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#191a23] bg-[#6D28D9] text-white">
                   <Check className="h-3.5 w-3.5" />
                 </span>
                 <span>Instant High-Risk triage + 1-tap WhatsApp PHC Doctor alert.</span>
