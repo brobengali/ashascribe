@@ -2,6 +2,7 @@
 .env
 .env.local
 .env.*.local
+.vercel/
 
 # Python
 __pycache__/
@@ -16,3 +17,6 @@ venv/
 frontend/node_modules/
 frontend/dist/
 npm-debug.log*
+
+.vercel
+.env*
