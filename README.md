@@ -44,6 +44,42 @@ docker-compose up --build
 
 ---
 
+## Workflow Chart
+
+```mermaid
+flowchart TD
+    A["ASHA Worker Voice Input (Hinglish, Kanglish, Marathi-English)"] --> B{"Input Method"}
+    B -->|"Wispr Flow OS Dictation"| C["Auto-Focused Dropzone (900ms Burst Debounce)"]
+    B -->|"Browser Fallback"| D["Web Speech API Tap to Speak"]
+    B -->|"Quick Test"| E["1-Click Demo Transcripts"]
+
+    C --> F{"Network Status"}
+    D --> F
+    E --> F
+
+    F -->|"Offline"| G["Queue in localStorage (Pending Sync)"]
+    G -->|"Back Online Auto-Flush"| H["POST /api/extract"]
+    F -->|"Online"| H
+
+    H --> I{"GEMINI_API_KEY Set?"}
+    I -->|"Yes"| J["Gemini Interactions API (3.5/3.1/3.6/3.7/3.8 Flash Failover)"]
+    I -->|"No or API Failure"| K["Deterministic Python Rule-Engine (glossary + clinical_rules)"]
+
+    J --> L["Deterministic High-Risk Safety-Net Triage"]
+    K --> L
+
+    L --> M["Review 7 English RCH Fields + 0.92x Spoken Read-Back"]
+    M -->|"Correction Needed"| N["Speak a Fix (POST /api/patch-field)"]
+    N --> L
+
+    M -->|"Confirm & Save"| O["Save to SQLite (POST /api/visits)"]
+    O --> P["RCH / ANMOL Register + CSV Export"]
+    O --> Q["Follow-up Checklist (Overdue / 7 Days / Later)"]
+    L -->|"HIGH_RISK Flagged"| R["1-Tap Alert PHC Doctor via WhatsApp"]
+```
+
+---
+
 ## Architecture Overview
 
 ```text
