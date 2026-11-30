@@ -1,8 +1,7 @@
-import { ArrowRight, ChevronDown, Mic, Sparkles } from "lucide-react";
-import { DEMO_SAMPLES, DemoSample, HealthStatus } from "../types";
+import { ArrowRight, ChevronDown, Mic } from "lucide-react";
+import { DEMO_SAMPLES, DemoSample } from "../types";
 
 interface HomePageProps {
-  health: HealthStatus | null;
   totalVisits: number;
   onNavigate: (path: string) => void;
   onLaunchApp: (sample?: DemoSample) => void;
@@ -16,7 +15,6 @@ const FLOW_CHIPS = [
 ];
 
 export function HomePage({
-  health,
   totalVisits,
   onNavigate,
   onLaunchApp,
@@ -55,16 +53,7 @@ export function HomePage({
           </button>
         </div>
 
-        <p className="mt-6 inline-flex items-center gap-1.5 rounded-full border border-[#191a23]/20 bg-white px-3.5 py-1 text-xs font-bold text-[#6D28D9]">
-          <Sparkles className="h-3.5 w-3.5" />
-          <span>
-            {health?.mode === "gemini"
-              ? `AshaScribe · AI Mode (${health.active_model || "Gemini"})`
-              : "AshaScribe · Offline Clinical Rule-Engine"}
-          </span>
-        </p>
-
-        <h1 className="mt-5 max-w-3xl text-4xl font-bold leading-[1.04] tracking-[-0.03em] text-[#191a23] sm:text-6xl">
+        <h1 className="mt-7 max-w-3xl text-4xl font-bold leading-[1.04] tracking-[-0.03em] text-[#191a23] sm:text-6xl">
           Log home visits by voice.
           <br />
           Skip the{" "}

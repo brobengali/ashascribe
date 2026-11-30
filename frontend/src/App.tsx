@@ -359,7 +359,6 @@ export default function App() {
         )}
         {publicPath === "/" && (
           <HomePage
-            health={health}
             totalVisits={visits.length}
             onNavigate={navigate}
             onLaunchApp={handleLaunchApp}
