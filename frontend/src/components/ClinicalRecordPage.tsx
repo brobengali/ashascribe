@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Mic } from "lucide-react";
 
 interface ClinicalRecordPageProps {
   onLaunchApp: () => void;
@@ -69,33 +69,31 @@ export function ClinicalRecordPage({ onLaunchApp }: ClinicalRecordPageProps) {
   const activeField = CLINICAL_FIELDS[activeFieldIdx];
 
   return (
-    <section className="bg-slate-950 py-16 text-slate-100 sm:py-24">
-      <div className="mx-auto grid max-w-6xl gap-12 px-4 sm:px-8 lg:grid-cols-12 lg:items-start">
+    <div className="mx-auto max-w-[1120px] px-4 pb-20 pt-12 sm:px-6 sm:pt-16">
+      <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
         <div className="lg:col-span-5">
-          <p className="font-mono text-xs uppercase tracking-[0.16em] text-teal-400">
+          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#0F766E]">
             Structured RCH / ANMOL Output
           </p>
-          <h1 className="mt-4 text-3xl font-semibold leading-tight tracking-[-0.03em] text-white sm:text-5xl">
-            More than a transcript.
-            <br />A complete clinical record.
+          <h1 className="mt-3 text-3xl font-bold leading-tight tracking-[-0.03em] text-[#191a23] sm:text-4xl">
+            Seven standardized fields from one spoken note
           </h1>
-          <p className="mt-4 text-sm leading-relaxed text-slate-300 sm:text-base">
-            Every spoken visit is mapped into seven standardized English
-            fields—checked against deterministic maternal and newborn triage
-            rules before saving.
+          <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
+            Click or hover any row to inspect how spoken regional phrases map
+            into clean English RCH register columns.
           </p>
 
-          <div className="mt-8 rounded-xl border border-slate-800 bg-slate-900/80 p-5">
-            <p className="font-mono text-[11px] uppercase tracking-wider text-teal-400">
+          <div className="stu-card-teal mt-7 rounded-[20px] p-5">
+            <p className="font-mono text-xs font-bold uppercase tracking-wider text-[#0F766E]">
               {activeField.idx} · {activeField.tag}
             </p>
-            <p className="mt-1.5 text-lg font-semibold text-white">
+            <h2 className="mt-1.5 text-lg font-bold text-[#191a23]">
               {activeField.label}
-            </p>
-            <p className="mt-1.5 text-sm text-slate-300">
+            </h2>
+            <p className="mt-1.5 text-sm text-slate-700">
               {activeField.description}
             </p>
-            <p className="mt-4 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 font-mono text-xs text-teal-300">
+            <p className="mt-4 rounded-xl border border-[#191a23]/20 bg-white px-3 py-2 font-mono text-xs font-semibold text-[#0F766E]">
               {activeField.sample}
             </p>
           </div>
@@ -103,15 +101,16 @@ export function ClinicalRecordPage({ onLaunchApp }: ClinicalRecordPageProps) {
           <button
             type="button"
             onClick={onLaunchApp}
-            className="mt-8 inline-flex items-center gap-2 rounded-full bg-teal-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-teal-500"
+            className="stu-btn-primary mt-7 inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold"
           >
+            <Mic className="h-4 w-4" />
             <span>Open Live Record Logger</span>
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>
 
         <div className="lg:col-span-7">
-          <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60">
+          <div className="stu-card overflow-hidden rounded-[22px]">
             {CLINICAL_FIELDS.map((field, idx) => {
               const active = idx === activeFieldIdx;
               return (
@@ -120,23 +119,25 @@ export function ClinicalRecordPage({ onLaunchApp }: ClinicalRecordPageProps) {
                   type="button"
                   onClick={() => setActiveFieldIdx(idx)}
                   onMouseEnter={() => setActiveFieldIdx(idx)}
-                  className={`flex w-full items-center justify-between gap-4 border-b border-slate-800/80 px-5 py-4 text-left transition last:border-b-0 ${
-                    active ? "bg-slate-800/80" : "hover:bg-slate-900"
+                  className={`flex w-full items-center justify-between gap-4 border-b border-[#191a23]/15 px-5 py-4 text-left transition last:border-b-0 ${
+                    active ? "bg-[#F0FDFA]" : "bg-white hover:bg-slate-50"
                   }`}
                 >
                   <div className="flex items-center gap-4">
                     <span
-                      className={`font-mono text-xs ${
-                        active ? "text-teal-400" : "text-slate-500"
+                      className={`flex h-7 w-7 items-center justify-center rounded-full border font-mono text-xs font-bold ${
+                        active
+                          ? "border-[#191a23] bg-[#0F766E] text-white"
+                          : "border-slate-300 bg-slate-100 text-slate-600"
                       }`}
                     >
                       {field.idx}
                     </span>
-                    <span className="text-sm font-semibold text-white sm:text-base">
+                    <span className="text-sm font-bold text-[#191a23] sm:text-base">
                       {field.label}
                     </span>
                   </div>
-                  <span className="hidden truncate font-mono text-xs text-slate-400 sm:inline">
+                  <span className="hidden truncate font-mono text-xs text-slate-500 sm:inline">
                     {field.sample}
                   </span>
                 </button>
@@ -145,6 +146,6 @@ export function ClinicalRecordPage({ onLaunchApp }: ClinicalRecordPageProps) {
           </div>
         </div>
       </div>
-    </section>
+    </div>
   );
 }

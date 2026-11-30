@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, Plus } from "lucide-react";
+import { ArrowRight, Mic, Plus } from "lucide-react";
 
 interface FaqsPageProps {
   onLaunchApp: () => void;
@@ -32,62 +32,57 @@ export function FaqsPage({ onLaunchApp }: FaqsPageProps) {
   const [openFaqIdx, setOpenFaqIdx] = useState<number>(0);
 
   return (
-    <section className="bg-white py-16 sm:py-24">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-8 lg:grid-cols-12">
-        <div className="lg:col-span-5">
-          <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#0F766E]">
-            Frequently Asked Questions
-          </p>
-          <h1 className="mt-4 text-3xl font-semibold tracking-[-0.03em] text-slate-900 sm:text-5xl">
-            Questions,
-            <br />
-            answered.
-          </h1>
-          <p className="mt-4 text-sm text-slate-600 sm:text-base">
-            Details on offline queuing, zero-key rule-engine parsing, voice
-            fixes, and high-risk maternal/newborn triage.
-          </p>
+    <div className="mx-auto max-w-[780px] px-4 pb-20 pt-12 sm:px-6 sm:pt-16">
+      <header className="text-center">
+        <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#0F766E]">
+          Questions people ask
+        </p>
+        <h1 className="mt-2 text-3xl font-bold tracking-[-0.03em] text-[#191a23] sm:text-5xl">
+          Frequently asked questions
+        </h1>
+      </header>
 
-          <button
-            type="button"
-            onClick={onLaunchApp}
-            className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#0F766E] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#115E59]"
-          >
-            <span>Open Voice Logger</span>
-            <ArrowRight className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="border-t border-slate-900 lg:col-span-7">
-          {FAQS.map((item, idx) => {
-            const open = openFaqIdx === idx;
-            return (
-              <div key={item.q} className="border-b border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => setOpenFaqIdx(open ? -1 : idx)}
-                  aria-expanded={open}
-                  className="flex w-full items-start justify-between gap-4 py-5 text-left"
-                >
-                  <span className="text-base font-semibold text-slate-900 sm:text-lg">
-                    {item.q}
-                  </span>
-                  <Plus
-                    className={`mt-1 h-5 w-5 shrink-0 text-slate-600 transition-transform ${
-                      open ? "rotate-45" : ""
-                    }`}
-                  />
-                </button>
-                {open && (
-                  <p className="pb-5 pr-8 text-sm leading-relaxed text-slate-600">
-                    {item.a}
-                  </p>
-                )}
-              </div>
-            );
-          })}
-        </div>
+      <div className="mt-10 space-y-3">
+        {FAQS.map((item, idx) => {
+          const open = openFaqIdx === idx;
+          return (
+            <div key={item.q} className="stu-card overflow-hidden rounded-2xl">
+              <button
+                type="button"
+                onClick={() => setOpenFaqIdx(open ? -1 : idx)}
+                aria-expanded={open}
+                className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left"
+              >
+                <span className="text-base font-bold text-[#191a23] sm:text-lg">
+                  {item.q}
+                </span>
+                <Plus
+                  className={`h-5 w-5 shrink-0 text-[#0F766E] transition-transform ${
+                    open ? "rotate-45" : ""
+                  }`}
+                />
+              </button>
+              {open && (
+                <p className="border-t border-slate-100 bg-[#f7f8fa] px-5 py-4 text-sm leading-relaxed text-slate-700">
+                  {item.a}
+                </p>
+              )}
+            </div>
+          );
+        })}
       </div>
-    </section>
+
+      <div className="mt-10 flex justify-center">
+        <button
+          type="button"
+          onClick={onLaunchApp}
+          className="stu-btn-primary inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-bold"
+        >
+          <Mic className="h-4 w-4" />
+          <span>Try Voice Logger</span>
+          <ArrowRight className="h-4 w-4" />
+        </button>
+      </div>
+    </div>
   );
 }

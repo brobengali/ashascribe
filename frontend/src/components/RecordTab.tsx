@@ -316,7 +316,7 @@ export function RecordTab({
   return (
     <div className="space-y-4">
       {/* Wispr Flow Dictation Dropzone */}
-      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <section className="stu-card rounded-2xl p-4">
         <div className="mb-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <Sparkles className="h-4 w-4 text-[#0F766E]" />
@@ -367,7 +367,7 @@ export function RecordTab({
             type="button"
             onClick={() => void runExtraction(transcript, language)}
             disabled={!transcript.trim() || isExtracting}
-            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#0F766E] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-initial"
+            className="stu-btn-primary inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50 sm:flex-initial"
           >
             {isExtracting ? (
               <>
@@ -452,10 +452,10 @@ export function RecordTab({
       {/* Human-in-the-Loop Confirmation Card */}
       {extracted && (
         <section
-          className={`rounded-xl border bg-white p-4 shadow-sm ${
+          className={`stu-card rounded-2xl p-4 ${
             extracted.risk_level === "HIGH_RISK"
-              ? "border-red-300 ring-1 ring-red-200"
-              : "border-slate-200"
+              ? "border-red-700 ring-2 ring-red-200"
+              : ""
           }`}
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">

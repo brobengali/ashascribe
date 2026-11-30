@@ -370,8 +370,8 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-slate-900 sm:py-4">
-      <div className="mx-auto flex min-h-screen max-w-xl flex-col bg-[#F8F9FA] sm:min-h-[calc(100vh-2rem)] sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-sm">
+    <div className="stu-canvas min-h-screen text-[#191a23] sm:py-4">
+      <div className="mx-auto flex min-h-screen max-w-xl flex-col bg-[#f7f8fa] sm:min-h-[calc(100vh-2rem)] sm:overflow-hidden sm:rounded-2xl sm:border-[1.5px] sm:border-[#191a23] sm:shadow-[4px_4px_0_#191a23]">
         <TopBar
           language={language}
           onLanguageChange={setLanguage}

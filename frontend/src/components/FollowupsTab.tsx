@@ -160,7 +160,7 @@ export function FollowupsTab({ visits, onToggleFollowup }: FollowupsTabProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="stu-card flex items-center justify-between rounded-2xl p-4">
         <div className="flex items-center gap-2">
           <CalendarClock className="h-5 w-5 text-[#0F766E]" />
           <div>

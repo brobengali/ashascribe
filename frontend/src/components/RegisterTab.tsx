@@ -37,7 +37,7 @@ export function RegisterTab({ visits, onDeleteVisit }: RegisterTabProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="stu-card flex flex-wrap items-center justify-between gap-2 rounded-2xl p-4">
         <div>
           <h2 className="text-sm font-bold text-slate-900">
             RCH / ANMOL Visit Register
