@@ -1,5 +1,5 @@
 from typing import Literal, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 Language = Literal["Hinglish", "Kanglish", "Marathi-English"]
 VisitType = Literal["ANC", "Newborn", "Immunization", "General"]
@@ -13,6 +13,14 @@ class ExtractRequest(BaseModel):
     transcript: str = Field(..., min_length=1, max_length=4000)
     language: Language = Field(default="Hinglish")
     model: Optional[str] = Field(default=None, max_length=64)
+
+    @field_validator("transcript")
+    @classmethod
+    def reject_blank_transcript(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Transcript cannot be blank.")
+        return cleaned
 
 
 class ExtractedVisitFields(BaseModel):
@@ -41,6 +49,14 @@ class PatchFieldRequest(BaseModel):
     correction_transcript: str = Field(..., min_length=1, max_length=1000)
     language: Language = Field(default="Hinglish")
     model: Optional[str] = Field(default=None, max_length=64)
+
+    @field_validator("correction_transcript")
+    @classmethod
+    def reject_blank_correction(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Correction transcript cannot be blank.")
+        return cleaned
 
 
 class PatchFieldResponse(BaseModel):

@@ -112,6 +112,12 @@ def _candidate_models(preferred_model: str | None) -> list[str]:
     return ordered
 
 
+def _clean_str(value: Any, limit: int = 500) -> str:
+    if value is None:
+        return ""
+    return str(value).strip()[:limit]
+
+
 def _extract_json_from_interaction(data: dict[str, Any]) -> dict[str, Any] | None:
     """Parse JSON text from the final model_output step of an Interactions API response."""
     steps = data.get("steps") or []
@@ -120,10 +126,22 @@ def _extract_json_from_interaction(data: dict[str, Any]) -> dict[str, Any] | Non
             for block in step.get("content") or []:
                 if block.get("type") == "text" and block.get("text"):
                     raw_text = str(block["text"]).strip()
-                    # Strip markdown fences if a model wraps JSON despite response_format
                     if raw_text.startswith("```"):
-                        raw_text = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text)
-                    return json.loads(raw_text)
+                        raw_text = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text).strip()
+                    try:
+                        parsed = json.loads(raw_text)
+                        return parsed if isinstance(parsed, dict) else None
+                    except json.JSONDecodeError:
+                        # Attempt recovery if extra prose surrounds the JSON object
+                        start = raw_text.find("{")
+                        end = raw_text.rfind("}")
+                        if start != -1 and end > start:
+                            try:
+                                parsed = json.loads(raw_text[start : end + 1])
+                                return parsed if isinstance(parsed, dict) else None
+                            except json.JSONDecodeError:
+                                return None
+                        return None
     return None
 
 
@@ -209,10 +227,10 @@ async def extract_visit(
             if visit_type not in ("ANC", "Newborn", "Immunization", "General"):
                 visit_type = "General"
 
-            vitals = str(ai_result.get("vitals_and_symptoms", "")).strip()[:500]
-            interventions = str(ai_result.get("interventions_given", "")).strip()[:500]
+            vitals = _clean_str(ai_result.get("vitals_and_symptoms"), 500)
+            interventions = _clean_str(ai_result.get("interventions_given"), 500)
             ai_risk = ai_result.get("risk_level", "ROUTINE")
-            ai_reason = str(ai_result.get("risk_reason", "")).strip()[:500]
+            ai_reason = _clean_str(ai_result.get("risk_reason"), 500)
 
             safety_risk, safety_reason = evaluate_clinical_risk(
                 vitals, transcript, visit_type, interventions
@@ -226,17 +244,20 @@ async def extract_visit(
                 safety_reason if safety_risk == "HIGH_RISK" else (ai_reason or safety_reason)
             )
 
-            missing = [
-                f for f in ai_result.get("missing_fields", []) if f in ("patient_name", "visit_type")
-            ]
-            patient_name = str(ai_result.get("patient_name", "")).strip()[:200]
+            raw_missing = ai_result.get("missing_fields")
+            missing = (
+                [f for f in raw_missing if f in ("patient_name", "visit_type")]
+                if isinstance(raw_missing, list)
+                else []
+            )
+            patient_name = _clean_str(ai_result.get("patient_name"), 200)
             if not patient_name and "patient_name" not in missing:
                 missing.append("patient_name")
 
             record = {
                 "patient_name": patient_name,
                 "visit_type": visit_type,
-                "gestation_or_age": str(ai_result.get("gestation_or_age", "")).strip()[:100],
+                "gestation_or_age": _clean_str(ai_result.get("gestation_or_age"), 100),
                 "vitals_and_symptoms": vitals,
                 "interventions_given": interventions,
                 "risk_level": final_risk,
@@ -245,7 +266,7 @@ async def extract_visit(
                     ai_result.get("next_followup_date"), today_str
                 ),
             }
-            reply = str(ai_result.get("regional_confirmation_reply", "")).strip()
+            reply = _clean_str(ai_result.get("regional_confirmation_reply"), 500)
             if not reply:
                 reply = build_regional_reply(record, language, missing)
 
@@ -291,35 +312,46 @@ async def patch_visit_field(
             preferred_model=model,
         )
         if ai_result and isinstance(ai_result.get("updated_record"), dict):
-            updated = dict(ai_result["updated_record"])
-            visit_type = updated.get("visit_type", "General")
+            raw_updated = ai_result["updated_record"]
+            visit_type = raw_updated.get("visit_type") or current_record.get("visit_type", "General")
             if visit_type not in ("ANC", "Newborn", "Immunization", "General"):
                 visit_type = "General"
-            updated["visit_type"] = visit_type
+
+            updated = {
+                "patient_name": _clean_str(raw_updated.get("patient_name"), 200),
+                "visit_type": visit_type,
+                "gestation_or_age": _clean_str(raw_updated.get("gestation_or_age"), 100),
+                "vitals_and_symptoms": _clean_str(raw_updated.get("vitals_and_symptoms"), 500),
+                "interventions_given": _clean_str(raw_updated.get("interventions_given"), 500),
+                "next_followup_date": _sanitize_followup_date(
+                    raw_updated.get("next_followup_date"),
+                    _clean_str(current_record.get("next_followup_date"), 20) or today_str,
+                ),
+            }
 
             safety_risk, safety_reason = evaluate_clinical_risk(
-                str(updated.get("vitals_and_symptoms", "")),
+                updated["vitals_and_symptoms"],
                 "",
                 visit_type,
-                str(updated.get("interventions_given", "")),
+                updated["interventions_given"],
             )
             updated["risk_level"] = safety_risk
             updated["risk_reason"] = safety_reason
-            updated["next_followup_date"] = _sanitize_followup_date(
-                updated.get("next_followup_date"),
-                str(current_record.get("next_followup_date") or today_str),
-            )
 
             missing: list[str] = []
-            if not str(updated.get("patient_name", "")).strip():
+            if not updated["patient_name"]:
                 missing.append("patient_name")
 
-            reply = str(ai_result.get("regional_confirmation_reply", "")).strip() or build_regional_reply(
+            raw_patched = ai_result.get("patched_fields")
+            patched_fields = (
+                [str(f) for f in raw_patched] if isinstance(raw_patched, list) else []
+            )
+            reply = _clean_str(ai_result.get("regional_confirmation_reply"), 500) or build_regional_reply(
                 updated, language, missing
             )
             return {
                 "updated_record": updated,
-                "patched_fields": list(ai_result.get("patched_fields", [])),
+                "patched_fields": patched_fields,
                 "missing_fields": missing,
                 "missing_field_prompt": build_missing_prompt(missing, language),
                 "regional_confirmation_reply": reply,

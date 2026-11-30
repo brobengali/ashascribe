@@ -17,12 +17,43 @@ def get_db_path() -> str:
     return db_path
 
 
+def _ensure_schema_and_seed(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS visits (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            visit_date TEXT NOT NULL,
+            patient_name TEXT NOT NULL,
+            visit_type TEXT NOT NULL,
+            gestation_or_age TEXT NOT NULL DEFAULT '',
+            vitals_and_symptoms TEXT NOT NULL DEFAULT '',
+            interventions_given TEXT NOT NULL DEFAULT '',
+            risk_level TEXT NOT NULL DEFAULT 'ROUTINE',
+            risk_reason TEXT NOT NULL DEFAULT '',
+            next_followup_date TEXT NOT NULL DEFAULT '',
+            followup_completed INTEGER NOT NULL DEFAULT 0,
+            raw_transcript TEXT NOT NULL DEFAULT '',
+            language TEXT NOT NULL DEFAULT 'Hinglish',
+            created_at TEXT NOT NULL
+        )
+        """
+    )
+
+    row = conn.execute("SELECT COUNT(*) AS cnt FROM visits").fetchone()
+    if row and row["cnt"] == 0:
+        _seed_initial_visits(conn)
+
+
 @contextmanager
 def get_connection() -> Iterator[sqlite3.Connection]:
-    """Yield a SQLite connection configured with dict-like row access."""
-    conn = sqlite3.connect(get_db_path(), check_same_thread=False)
+    """Yield a SQLite connection configured with dict-like row access and auto-init."""
+    db_path = get_db_path()
+    needs_init = not os.path.exists(db_path) or os.path.getsize(db_path) == 0
+    conn = sqlite3.connect(db_path, timeout=10.0, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     try:
+        if needs_init:
+            _ensure_schema_and_seed(conn)
         yield conn
         conn.commit()
     finally:
@@ -32,30 +63,7 @@ def get_connection() -> Iterator[sqlite3.Connection]:
 def init_db() -> None:
     """Initialize SQLite schema and seed realistic ASHA visits if empty."""
     with get_connection() as conn:
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS visits (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                visit_date TEXT NOT NULL,
-                patient_name TEXT NOT NULL,
-                visit_type TEXT NOT NULL,
-                gestation_or_age TEXT NOT NULL DEFAULT '',
-                vitals_and_symptoms TEXT NOT NULL DEFAULT '',
-                interventions_given TEXT NOT NULL DEFAULT '',
-                risk_level TEXT NOT NULL DEFAULT 'ROUTINE',
-                risk_reason TEXT NOT NULL DEFAULT '',
-                next_followup_date TEXT NOT NULL DEFAULT '',
-                followup_completed INTEGER NOT NULL DEFAULT 0,
-                raw_transcript TEXT NOT NULL DEFAULT '',
-                language TEXT NOT NULL DEFAULT 'Hinglish',
-                created_at TEXT NOT NULL
-            )
-            """
-        )
-
-        row = conn.execute("SELECT COUNT(*) AS cnt FROM visits").fetchone()
-        if row and row["cnt"] == 0:
-            _seed_initial_visits(conn)
+        _ensure_schema_and_seed(conn)
 
 
 def _seed_initial_visits(conn: sqlite3.Connection) -> None:

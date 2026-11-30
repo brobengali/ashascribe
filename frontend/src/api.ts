@@ -7,20 +7,52 @@ import type {
 } from "./types";
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+const REQUEST_TIMEOUT_MS = 20000;
+
+function extractErrorMessage(rawText: string, status: number): string {
+  if (!rawText) return `Request failed (${status})`;
+  try {
+    const parsed = JSON.parse(rawText) as {
+      detail?: string | Array<{ msg?: string }>;
+    };
+    if (typeof parsed.detail === "string" && parsed.detail.trim()) {
+      return parsed.detail;
+    }
+    if (Array.isArray(parsed.detail) && parsed.detail[0]?.msg) {
+      return parsed.detail[0].msg;
+    }
+  } catch {
+    // Non-JSON error body (e.g. HTML gateway page)
+  }
+  return rawText.startsWith("<") ? `Server error (${status}). Please retry.` : rawText;
+}
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers || {}),
-    },
-    ...init,
-  });
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(text || `Request failed (${res.status})`);
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  try {
+    const res = await fetch(`${API_BASE}${path}`, {
+      headers: {
+        "Content-Type": "application/json",
+        ...(init?.headers || {}),
+      },
+      signal: controller.signal,
+      ...init,
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(extractErrorMessage(text, res.status));
+    }
+    return (await res.json()) as T;
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new Error("Request timed out. Please retry or switch to Offline Queue.");
+    }
+    throw err;
+  } finally {
+    window.clearTimeout(timeoutId);
   }
-  return res.json() as Promise<T>;
 }
 
 export function fetchHealth(): Promise<HealthStatus> {

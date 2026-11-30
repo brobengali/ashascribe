@@ -83,6 +83,7 @@ export function RecordTab({
   const debounceTimerRef = useRef<number | null>(null);
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
   const fixRecognitionRef = useRef<{ stop: () => void } | null>(null);
+  const lastConsumedSampleRef = useRef<string | null>(null);
 
   useEffect(() => {
     textareaRef.current?.focus();
@@ -97,7 +98,14 @@ export function RecordTab({
   }, []);
 
   useEffect(() => {
-    if (!initialSample) return;
+    if (!initialSample) {
+      lastConsumedSampleRef.current = null;
+      return;
+    }
+    if (lastConsumedSampleRef.current === initialSample.id) {
+      return;
+    }
+    lastConsumedSampleRef.current = initialSample.id;
     onLanguageChange(initialSample.language);
     setTranscript(initialSample.transcript);
     prevLengthRef.current = initialSample.transcript.length;
@@ -220,21 +228,26 @@ export function RecordTab({
       setSpeechError("Web Speech API not supported here — type your fix below.");
       return;
     }
-    const rec = new Ctor();
-    rec.lang = getSpeechLocaleForLanguage(language);
-    rec.interimResults = false;
-    rec.continuous = false;
-    rec.onresult = (event) => {
-      const spoken = event.results[0]?.[0]?.transcript || "";
-      if (spoken) {
-        setFixTranscript(spoken);
-      }
-    };
-    rec.onerror = () => setIsListeningFix(false);
-    rec.onend = () => setIsListeningFix(false);
-    fixRecognitionRef.current = rec;
-    rec.start();
-    setIsListeningFix(true);
+    try {
+      const rec = new Ctor();
+      rec.lang = getSpeechLocaleForLanguage(language);
+      rec.interimResults = false;
+      rec.continuous = false;
+      rec.onresult = (event) => {
+        const spoken = event.results[0]?.[0]?.transcript || "";
+        if (spoken) {
+          setFixTranscript(spoken);
+        }
+      };
+      rec.onerror = () => setIsListeningFix(false);
+      rec.onend = () => setIsListeningFix(false);
+      fixRecognitionRef.current = rec;
+      rec.start();
+      setIsListeningFix(true);
+    } catch {
+      setSpeechError("Could not start correction mic. Type your fix below.");
+      setIsListeningFix(false);
+    }
   };
 
   const handleDemoClick = (sample: DemoSample) => {

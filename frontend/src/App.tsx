@@ -57,7 +57,11 @@ function loadQueue(): QueuedSyncItem[] {
 }
 
 function saveQueue(items: QueuedSyncItem[]): void {
-  localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(items));
+  try {
+    localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(items));
+  } catch {
+    // Ignore storage quota or private-browsing storage restrictions
+  }
 }
 
 export default function App() {
