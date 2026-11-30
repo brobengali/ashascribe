@@ -20,95 +20,108 @@ export function HomePage({
   onLaunchApp,
 }: HomePageProps) {
   return (
-    <div className="mx-auto max-w-[1120px] px-4 pb-20 pt-10 sm:px-6 sm:pt-14">
-      {/* Studojo-style Hero Stage */}
-      <section className="flex flex-col items-center text-center">
-        {/* Central Agent Emblem + 4 Floating Numbered Step Chips */}
-        <div className="relative flex w-full max-w-2xl flex-col items-center">
-          <div className="mb-6 grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {FLOW_CHIPS.map((chip) => (
-              <div
-                key={chip.num}
-                className="stu-card flex items-center gap-2.5 rounded-full px-3.5 py-2 text-left"
-              >
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#191a23] bg-[#EDE9FE] font-mono text-xs font-bold text-[#6D28D9]">
-                  {chip.num}
-                </span>
-                <span className="text-xs font-semibold text-[#191a23] sm:text-sm">
-                  {chip.text}
-                </span>
-              </div>
-            ))}
+    <div>
+      {/* Full-bleed Opening Hero with Cartoonish ASHA Workers Background */}
+      <section className="relative overflow-hidden border-b border-[#191a23]/10">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-cover bg-center bg-no-repeat opacity-35 sm:opacity-40"
+          style={{ backgroundImage: "url('/asha-workers-bg.jpg')" }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#f7f6fa]/70 via-[#f7f6fa]/55 to-[#f7f6fa]/95"
+        />
+
+        <div className="relative mx-auto flex max-w-[1120px] flex-col items-center px-4 pb-16 pt-10 text-center sm:px-6 sm:pb-20 sm:pt-14">
+          {/* Central Agent Emblem + 4 Floating Numbered Step Chips */}
+          <div className="relative flex w-full max-w-2xl flex-col items-center">
+            <div className="mb-6 grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {FLOW_CHIPS.map((chip) => (
+                <div
+                  key={chip.num}
+                  className="stu-card flex items-center gap-2.5 rounded-full px-3.5 py-2 text-left"
+                >
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[#191a23] bg-[#EDE9FE] font-mono text-xs font-bold text-[#6D28D9]">
+                    {chip.num}
+                  </span>
+                  <span className="text-xs font-semibold text-[#191a23] sm:text-sm">
+                    {chip.text}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* Central Pulsing Voice Orb */}
+            <button
+              type="button"
+              onClick={() => onLaunchApp()}
+              aria-label="Open voice logger"
+              className="group relative flex h-24 w-24 items-center justify-center rounded-full border-[2px] border-[#191a23] bg-white shadow-[4px_4px_0_#191a23] transition hover:-translate-y-0.5 hover:bg-[#F6F2FF]"
+            >
+              <span className="absolute -inset-2 rounded-full border border-dashed border-[#6D28D9]/40" />
+              <Mic className="h-10 w-10 text-[#6D28D9] transition group-hover:scale-110" />
+            </button>
           </div>
 
-          {/* Central Pulsing Voice Orb */}
-          <button
-            type="button"
-            onClick={() => onLaunchApp()}
-            aria-label="Open voice logger"
-            className="group relative flex h-24 w-24 items-center justify-center rounded-full border-[2px] border-[#191a23] bg-white shadow-[4px_4px_0_#191a23] transition hover:-translate-y-0.5 hover:bg-[#F6F2FF]"
-          >
-            <span className="absolute -inset-2 rounded-full border border-dashed border-[#6D28D9]/40" />
-            <Mic className="h-10 w-10 text-[#6D28D9] transition group-hover:scale-110" />
-          </button>
-        </div>
+          <h1 className="mt-7 max-w-3xl text-4xl font-bold leading-[1.04] tracking-[-0.03em] text-[#191a23] sm:text-6xl">
+            Log home visits by voice.
+            <br />
+            Skip the{" "}
+            <span className="relative inline-block text-[#6D28D9]">
+              English portal
+              <svg
+                viewBox="0 0 200 14"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+                className="absolute -bottom-1.5 left-0 h-3 w-full text-[#8B5CF6]"
+              >
+                <path
+                  d="M3 9 C 40 2, 78 13, 118 7 S 176 3, 197 8"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </span>
+            .
+          </h1>
 
-        <h1 className="mt-7 max-w-3xl text-4xl font-bold leading-[1.04] tracking-[-0.03em] text-[#191a23] sm:text-6xl">
-          Log home visits by voice.
-          <br />
-          Skip the{" "}
-          <span className="relative inline-block text-[#6D28D9]">
-            English portal
-            <svg
-              viewBox="0 0 200 14"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-              className="absolute -bottom-1.5 left-0 h-3 w-full text-[#8B5CF6]"
+          <p className="mt-6 max-w-xl text-base font-medium leading-relaxed text-slate-700 sm:text-lg">
+            Speak naturally in Hinglish, Kanglish, or Marathi-English after any
+            maternal, newborn, or immunization visit. AshaScribe extracts
+            standardized RCH fields and flags danger signs automatically.
+          </p>
+
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+            <button
+              type="button"
+              onClick={() => onLaunchApp()}
+              className="stu-btn-primary inline-flex items-center gap-2.5 rounded-full px-7 py-3.5 text-base font-bold"
             >
-              <path
-                d="M3 9 C 40 2, 78 13, 118 7 S 176 3, 197 8"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3.2"
-                strokeLinecap="round"
-              />
-            </svg>
-          </span>
-          .
-        </h1>
+              <Mic className="h-5 w-5" />
+              <span>Try for free</span>
+            </button>
 
-        <p className="mt-6 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
-          Speak naturally in Hinglish, Kanglish, or Marathi-English after any
-          maternal, newborn, or immunization visit. AshaScribe extracts
-          standardized RCH fields and flags danger signs automatically.
-        </p>
-
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-          <button
-            type="button"
-            onClick={() => onLaunchApp()}
-            className="stu-btn-primary inline-flex items-center gap-2.5 rounded-full px-7 py-3.5 text-base font-bold"
-          >
-            <Mic className="h-5 w-5" />
-            <span>Try for free</span>
-          </button>
-
-          <a
-            href="/workflow"
-            onClick={(e) => {
-              e.preventDefault();
-              onNavigate("/workflow");
-            }}
-            className="stu-btn-secondary inline-flex items-center gap-1.5 rounded-full px-5 py-3.5 text-sm font-bold"
-          >
-            <span>How it works</span>
-            <ChevronDown className="h-4 w-4 -rotate-90" />
-          </a>
+            <a
+              href="/workflow"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigate("/workflow");
+              }}
+              className="stu-btn-secondary inline-flex items-center gap-1.5 rounded-full px-5 py-3.5 text-sm font-bold"
+            >
+              <span>How it works</span>
+              <ChevronDown className="h-4 w-4 -rotate-90" />
+            </a>
+          </div>
         </div>
       </section>
 
-      {/* 3 Hard-Shadow Stat Cards (Studojo #proof pattern) */}
-      <section className="mt-16 grid gap-5 sm:grid-cols-3">
+      <div className="mx-auto max-w-[1120px] px-4 pb-20 pt-12 sm:px-6">
+        {/* 3 Hard-Shadow Stat Cards (Studojo #proof pattern) */}
+        <section className="grid gap-5 sm:grid-cols-3">
         <div className="stu-card rounded-2xl p-6">
           <p className="text-4xl font-extrabold tracking-tight text-[#6D28D9]">7</p>
           <p className="mt-1.5 text-sm font-semibold text-slate-700">
@@ -192,6 +205,7 @@ export function HomePage({
           ))}
         </div>
       </section>
+      </div>
     </div>
   );
 }
