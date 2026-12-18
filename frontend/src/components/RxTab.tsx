@@ -606,7 +606,7 @@ export function RxTab({
           <div className="mt-4 rounded-xl border border-slate-200 bg-[#f7f6fa] p-3">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-bold text-slate-700">
-                Patient Screen PIN (enter e.g. <span className="font-mono text-[#6D28D9]">1111</span> if patient is waiting on /rx, or leave blank for Auto PIN)
+                Patient&apos;s <span className="font-mono text-[#6D28D9]">/rx</span> Screen Code (optional — leave blank to auto-generate a random Clinic PIN + QR)
               </label>
               <input
                 type="text"
@@ -644,7 +644,7 @@ export function RxTab({
 
               <p className="mt-1 text-xs text-slate-700">
                 Patient scans QR with phone camera, or opens{" "}
-                <span className="font-mono font-bold">/rx</span> and enters PIN:
+                <span className="font-mono font-bold">/rx</span> and enters this randomly generated PIN:
               </p>
 
               <p className="mt-2 inline-block rounded-xl border-[1.5px] border-[#191a23] bg-white px-5 py-2 font-mono text-2xl font-extrabold tracking-[0.25em] text-[#6D28D9] shadow-[2px_2px_0_#191a23]">

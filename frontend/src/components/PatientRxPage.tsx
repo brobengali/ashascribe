@@ -7,6 +7,7 @@ import {
   Loader2,
   Pill,
   Radio,
+  RefreshCw,
   Smartphone,
   Stethoscope,
   Volume2,
@@ -26,13 +27,28 @@ interface PatientRxPageProps {
   onNavigateHome: () => void;
 }
 
+function generateRandomPairingPin(): string {
+  if (typeof window !== "undefined" && window.crypto?.getRandomValues) {
+    const arr = new Uint32Array(1);
+    window.crypto.getRandomValues(arr);
+    return String(1000 + (arr[0] % 9000));
+  }
+  return String(1000 + Math.floor(Math.random() * 9000));
+}
+
 export function PatientRxPage({ token, onNavigateHome }: PatientRxPageProps) {
   const [rx, setRx] = useState<RxRecord | null>(null);
   const [loading, setLoading] = useState(Boolean(token));
   const [error, setError] = useState<string | null>(null);
 
+  const [screenCode, setScreenCode] = useState<string>(() =>
+    token ? "" : generateRandomPairingPin()
+  );
   const [pinInput, setPinInput] = useState("");
-  const [waitingLive, setWaitingLive] = useState(false);
+  const [activeListenPin, setActiveListenPin] = useState<string>(() =>
+    token ? "" : screenCode
+  );
+  const [waitingLive, setWaitingLive] = useState(!token);
   const [muted, setMuted] = useState(false);
 
   useEffect(() => {
@@ -70,9 +86,9 @@ export function PatientRxPage({ token, onNavigateHome }: PatientRxPageProps) {
     };
   }, [token]);
 
-  // Live SSE + poll + same-browser BroadcastChannel listener when patient waits on a 4-digit PIN
+  // Live SSE + poll + same-browser BroadcastChannel listener when waiting on an active 4-digit PIN/code
   useEffect(() => {
-    if (!waitingLive || !/^\d{4}$/.test(pinInput)) return;
+    if (!waitingLive || !/^\d{4}$/.test(activeListenPin)) return;
 
     const deliver = (record: RxRecord) => {
       setRx(record);
@@ -86,13 +102,13 @@ export function PatientRxPage({ token, onNavigateHome }: PatientRxPageProps) {
         : null;
     if (channel) {
       channel.onmessage = (ev: MessageEvent<RxRecord>) => {
-        if (ev.data && ev.data.pin === pinInput) {
+        if (ev.data && ev.data.pin === activeListenPin) {
           deliver(ev.data);
         }
       };
     }
 
-    const es = new EventSource(getRxStreamUrl(pinInput));
+    const es = new EventSource(getRxStreamUrl(activeListenPin));
     es.addEventListener("rx", (ev) => {
       try {
         const parsed = JSON.parse((ev as MessageEvent).data) as RxRecord;
@@ -103,7 +119,7 @@ export function PatientRxPage({ token, onNavigateHome }: PatientRxPageProps) {
     });
 
     const checkPin = () => {
-      void fetchRxByPin(pinInput)
+      void fetchRxByPin(activeListenPin)
         .then((data) => deliver(data))
         .catch(() => {
           // Still waiting for doctor to send
@@ -117,12 +133,12 @@ export function PatientRxPage({ token, onNavigateHome }: PatientRxPageProps) {
       es.close();
       window.clearInterval(pollId);
     };
-  }, [waitingLive, pinInput, muted]);
+  }, [waitingLive, activeListenPin, muted]);
 
   const handlePinLookup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!/^\d{4}$/.test(pinInput)) {
-      setError("Enter the 4-digit clinic PIN shown on the doctor's screen.");
+      setError("Enter the 4-digit PIN shown on the doctor's screen after they click Send.");
       return;
     }
     setError(null);
@@ -133,11 +149,20 @@ export function PatientRxPage({ token, onNavigateHome }: PatientRxPageProps) {
       setWaitingLive(false);
       speakConfirmation(data.patient_regional_summary, muted);
     } catch {
-      // Not sent yet — switch to live waiting receiver!
+      // Not sent yet — switch live listener onto the entered Doctor PIN!
+      setActiveListenPin(pinInput);
       setWaitingLive(true);
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleRegenerateCode = () => {
+    const fresh = generateRandomPairingPin();
+    setScreenCode(fresh);
+    setActiveListenPin(fresh);
+    setWaitingLive(true);
+    setError(null);
   };
 
   return (
@@ -160,7 +185,7 @@ export function PatientRxPage({ token, onNavigateHome }: PatientRxPageProps) {
           </span>
         </div>
 
-        {/* PIN Entry Card when no token or waiting */}
+        {/* Pairing / PIN Card when no Rx loaded yet */}
         {!rx && !loading && (
           <section className="stu-card rounded-2xl p-6 text-center">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border-[1.5px] border-[#191a23] bg-[#EDE9FE] text-[#6D28D9]">
@@ -170,48 +195,73 @@ export function PatientRxPage({ token, onNavigateHome }: PatientRxPageProps) {
               Receive Your Prescription
             </h1>
             <p className="mt-1.5 text-sm text-slate-600">
-              Scan the QR code from the doctor&apos;s screen, or enter your 4-digit
-              clinic PIN below to receive it live.
+              Show your auto-generated Screen Code to the doctor, or enter the
+              PIN / scan QR generated on the doctor&apos;s screen.
             </p>
 
-            <form onSubmit={(e) => void handlePinLookup(e)} className="mt-5 space-y-3">
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={4}
-                value={pinInput}
-                onChange={(e) => {
-                  setWaitingLive(false);
-                  setPinInput(e.target.value.replace(/\D/g, ""));
-                }}
-                placeholder="4-digit PIN"
-                className="w-48 rounded-xl border-[1.5px] border-[#191a23] bg-[#f7f6fa] px-4 py-3 text-center font-mono text-2xl font-extrabold tracking-[0.25em] text-[#6D28D9] focus:bg-white focus:outline-none"
-              />
-              <div>
+            {/* Option 1: Live Auto-Generated Screen Code */}
+            <div className="stu-card-purple mt-5 rounded-2xl p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#6D28D9]">
+                  Your Live Screen Code
+                </span>
                 <button
-                  type="submit"
-                  className="stu-btn-primary inline-flex items-center justify-center gap-2 rounded-full px-7 py-3 text-sm font-bold"
+                  type="button"
+                  onClick={handleRegenerateCode}
+                  className="inline-flex items-center gap-1 rounded-full border border-[#6D28D9]/30 bg-white px-2.5 py-1 text-[11px] font-bold text-[#6D28D9] hover:bg-violet-50"
                 >
-                  <span>Connect &amp; Receive Rx</span>
+                  <RefreshCw className="h-3 w-3" />
+                  <span>New Code</span>
                 </button>
               </div>
-            </form>
-
-            {waitingLive && (
-              <div className="mt-4 space-y-2">
-                <div className="inline-flex items-center gap-2 rounded-full border border-violet-300 bg-violet-50 px-4 py-1.5 text-xs font-bold text-[#6D28D9]">
-                  <Radio className="h-4 w-4 animate-pulse" />
-                  <span>
-                    Connected on PIN {pinInput} — waiting for doctor to hit Send...
-                  </span>
+              <p className="mt-2 font-mono text-3xl font-extrabold tracking-[0.3em] text-[#191a23]">
+                {screenCode}
+              </p>
+              {waitingLive && (
+                <div className="mt-3 space-y-1">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-violet-300 bg-white px-3.5 py-1 text-xs font-bold text-[#6D28D9]">
+                    <Radio className="h-3.5 w-3.5 animate-pulse" />
+                    <span>Listening live on code {activeListenPin}...</span>
+                  </div>
+                  <p className="text-[11px] text-slate-600">
+                    Tell the doctor to type{" "}
+                    <span className="font-mono font-bold text-[#6D28D9]">
+                      {activeListenPin}
+                    </span>{" "}
+                    into <strong>Patient Screen Code</strong> and click Send.
+                  </p>
                 </div>
-                <p className="text-[11px] text-slate-500">
-                  Make sure the doctor enters PIN{" "}
-                  <span className="font-mono font-bold text-[#6D28D9]">{pinInput}</span>{" "}
-                  before clicking <strong>Send to Patient Mobile</strong> (or scan the QR code).
-                </p>
-              </div>
-            )}
+              )}
+            </div>
+
+            {/* Option 2: Doctor Already Hit Send -> Enter Doctor's Generated PIN */}
+            <div className="mt-5 border-t border-slate-200 pt-4">
+              <p className="text-xs font-bold text-slate-700">
+                Or did the doctor already click Send? Enter the PIN shown on
+                their screen:
+              </p>
+              <form onSubmit={(e) => void handlePinLookup(e)} className="mt-3 space-y-3">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={pinInput}
+                  onChange={(e) => {
+                    setPinInput(e.target.value.replace(/\D/g, ""));
+                  }}
+                  placeholder="Doctor's PIN"
+                  className="w-48 rounded-xl border-[1.5px] border-[#191a23] bg-[#f7f6fa] px-4 py-2.5 text-center font-mono text-xl font-extrabold tracking-[0.2em] text-[#6D28D9] focus:bg-white focus:outline-none"
+                />
+                <div>
+                  <button
+                    type="submit"
+                    className="stu-btn-primary inline-flex items-center justify-center gap-2 rounded-full px-7 py-2.5 text-sm font-bold"
+                  >
+                    <span>Fetch with Doctor PIN</span>
+                  </button>
+                </div>
+              </form>
+            </div>
 
             {error && (
               <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800">
@@ -372,8 +422,12 @@ export function PatientRxPage({ token, onNavigateHome }: PatientRxPageProps) {
                   type="button"
                   onClick={() => {
                     stopSpeaking();
+                    const fresh = generateRandomPairingPin();
+                    setScreenCode(fresh);
+                    setActiveListenPin(fresh);
+                    setPinInput("");
                     setRx(null);
-                    setWaitingLive(false);
+                    setWaitingLive(true);
                     setError(null);
                   }}
                   className="stu-btn-secondary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold"
