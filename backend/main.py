@@ -75,7 +75,7 @@ async def add_security_headers(request: Request, call_next) -> Response:
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    if request.url.path.startswith("/api/visits"):
+    if request.url.path.startswith(("/api/visits", "/api/rx")):
         response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -219,15 +219,15 @@ async def stream_rx_by_pin(
     """Server-Sent Events stream pushing a live prescription when sent to a 4-digit PIN."""
 
     async def event_generator():
-        for _ in range(25):
+        for _ in range(16):
             if await request.is_disconnected():
                 break
-            record = get_latest_prescription_by_pin(pin)
+            record = await asyncio.to_thread(get_latest_prescription_by_pin, pin)
             if record and record.created_at > after:
                 yield f"event: rx\ndata: {json.dumps(record.model_dump())}\n\n"
                 return
             yield ": keepalive\n\n"
-            await asyncio.sleep(1.0)
+            await asyncio.sleep(1.5)
 
     return StreamingResponse(
         event_generator(),

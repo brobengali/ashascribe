@@ -19,7 +19,7 @@ import {
   VolumeX,
   Wand2,
 } from "lucide-react";
-import { buildPatientRxWhatsAppUrl } from "../api";
+import { buildPatientRxWhatsAppUrl, encodeRxPayloadHash } from "../api";
 import {
   DemoSample,
   ExtractedRx,
@@ -207,8 +207,13 @@ export function RxTab({
       });
       if (saved) {
         setSentRecord(saved);
-        const shareUrl = `${window.location.origin}${saved.rx_path}`;
-        const qr = await QRCode.toDataURL(shareUrl, {
+        if (typeof BroadcastChannel !== "undefined") {
+          const channel = new BroadcastChannel("ashascribe-rx");
+          channel.postMessage(saved);
+          channel.close();
+        }
+        const hashUrl = `${window.location.origin}${saved.rx_path}#p=${encodeRxPayloadHash(saved)}`;
+        const qr = await QRCode.toDataURL(hashUrl, {
           width: 220,
           margin: 1,
           color: { dark: "#191a23", light: "#ffffff" },
@@ -220,7 +225,9 @@ export function RxTab({
     }
   };
 
-  const shareUrl = sentRecord ? `${window.location.origin}${sentRecord.rx_path}` : "";
+  const shareUrl = sentRecord
+    ? `${window.location.origin}${sentRecord.rx_path}#p=${encodeRxPayloadHash(sentRecord)}`
+    : "";
 
   const handleCopyLink = async () => {
     if (!shareUrl) return;
@@ -599,7 +606,7 @@ export function RxTab({
           <div className="mt-4 rounded-xl border border-slate-200 bg-[#f7f6fa] p-3">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-bold text-slate-700">
-                Optional Patient Screen PIN (4 digits, if patient already opened /rx)
+                Patient Screen PIN (enter e.g. <span className="font-mono text-[#6D28D9]">1111</span> if patient is waiting on /rx, or leave blank for Auto PIN)
               </label>
               <input
                 type="text"
@@ -608,7 +615,7 @@ export function RxTab({
                 value={targetPin}
                 onChange={(e) => setTargetPin(e.target.value.replace(/\D/g, ""))}
                 placeholder="Auto PIN"
-                className="w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-center font-mono text-xs font-bold text-slate-900 focus:border-[#6D28D9] focus:outline-none"
+                className="w-28 rounded-lg border-[1.5px] border-[#191a23]/30 bg-white px-2.5 py-1.5 text-center font-mono text-sm font-bold tracking-widest text-[#6D28D9] focus:border-[#6D28D9] focus:outline-none"
               />
             </div>
 
@@ -674,7 +681,7 @@ export function RxTab({
                 </button>
 
                 <a
-                  href={sentRecord.rx_path}
+                  href={shareUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="stu-btn-secondary inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold"

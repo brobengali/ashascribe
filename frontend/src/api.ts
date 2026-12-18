@@ -165,16 +165,50 @@ export function sendRxToPatient(
 }
 
 export function fetchRxByToken(token: string): Promise<RxRecord> {
-  return requestJson<RxRecord>(`/api/rx/${encodeURIComponent(token)}`);
+  return requestJson<RxRecord>(`/api/rx/${encodeURIComponent(token)}`, {
+    cache: "no-store",
+  });
 }
 
 export function fetchRxByPin(pin: string): Promise<RxRecord> {
-  return requestJson<RxRecord>(`/api/rx/pin/${encodeURIComponent(pin)}`);
+  return requestJson<RxRecord>(`/api/rx/pin/${encodeURIComponent(pin)}`, {
+    cache: "no-store",
+  });
 }
 
 export function getRxStreamUrl(pin: string, after = ""): string {
   const qs = after ? `?after=${encodeURIComponent(after)}` : "";
   return `${API_BASE}/api/rx/stream/${encodeURIComponent(pin)}${qs}`;
+}
+
+export function encodeRxPayloadHash(record: RxRecord): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(record));
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+export function decodeRxPayloadHash(hash: string): RxRecord | null {
+  try {
+    const match = hash.match(/#p=([A-Za-z0-9_-]+)/);
+    if (!match) return null;
+    const base64 = match[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+    const binary = atob(padded);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    const parsed = JSON.parse(new TextDecoder().decode(bytes)) as RxRecord;
+    if (parsed && typeof parsed.token === "string" && Array.isArray(parsed.medications)) {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 export function buildPatientRxWhatsAppUrl(rx: {

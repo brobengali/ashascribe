@@ -14,6 +14,7 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
+import database  # noqa: E402
 import extractor  # noqa: E402
 import main  # noqa: E402
 from clinical_rules import evaluate_clinical_risk, resolve_self_corrections  # noqa: E402
@@ -48,6 +49,7 @@ class AshaScribeQATests(unittest.TestCase):
             {
                 "DATABASE_PATH": self._db_path,
                 "GEMINI_API_KEY": "",
+                "BLOB_READ_WRITE_TOKEN": "",
                 "VERCEL": "",
             },
             clear=False,
@@ -460,6 +462,42 @@ class AshaScribeQATests(unittest.TestCase):
                     any("pregnancy" in w.lower() for w in res["safety_warnings"])
                 )
                 self.assertRegex(res["next_followup_date"], r"^\d{4}-\d{2}-\d{2}$")
+
+    def test_rx_cross_instance_blob_fallback_and_newer_pin_precedence(self) -> None:
+        from models import RxRecord
+
+        remote_rec = RxRecord(
+            token="blobTok99",
+            pin="1111",
+            rx_path="/rx/blobTok99",
+            patient_name="Remote Clinic Patient",
+            age_or_weight="34 yrs",
+            diagnosis_or_symptoms="Fever",
+            medications=[],
+            advice="Hydrate well",
+            next_followup_date="2026-12-25",
+            safety_warnings=[],
+            risk_level="ROUTINE",
+            clinic_summary="Tab Paracetamol 650mg BD",
+            patient_regional_summary="Subah aur raat ek goli",
+            language="Hinglish",
+            raw_transcript="Tab Paracetamol 650mg BD",
+            created_at="2099-01-01T00:00:00+00:00",
+        )
+        # Seed older local Rx for PIN 1111
+        main.send_rx_endpoint(
+            RxSendRequest(
+                patient_name="Old Local Patient",
+                pin="1111",
+                language="Hinglish",
+            )
+        )
+        with patch.object(database, "_blob_get_rx", return_value=remote_rec):
+            by_tok = main.get_rx_by_token_endpoint("blobTok99")
+            self.assertEqual(by_tok.patient_name, "Remote Clinic Patient")
+            by_pin = main.get_rx_by_pin_endpoint("1111")
+            self.assertEqual(by_pin.token, "blobTok99")
+            self.assertEqual(by_pin.patient_name, "Remote Clinic Patient")
 
 
 if __name__ == "__main__":

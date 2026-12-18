@@ -12,7 +12,12 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { fetchRxByPin, fetchRxByToken, getRxStreamUrl } from "../api";
+import {
+  decodeRxPayloadHash,
+  fetchRxByPin,
+  fetchRxByToken,
+  getRxStreamUrl,
+} from "../api";
 import { RxRecord } from "../types";
 import { speakConfirmation, stopSpeaking } from "../utils/speech";
 
@@ -33,7 +38,13 @@ export function PatientRxPage({ token, onNavigateHome }: PatientRxPageProps) {
   useEffect(() => {
     if (!token) return;
     let cancelled = false;
-    setLoading(true);
+    const hashFallback = decodeRxPayloadHash(window.location.hash);
+    if (hashFallback) {
+      setRx(hashFallback);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setError(null);
     fetchRxByToken(token)
       .then((data) => {
@@ -42,7 +53,7 @@ export function PatientRxPage({ token, onNavigateHome }: PatientRxPageProps) {
         }
       })
       .catch((err) => {
-        if (!cancelled) {
+        if (!cancelled && !hashFallback) {
           setError(
             err instanceof Error
               ? err.message
@@ -59,35 +70,50 @@ export function PatientRxPage({ token, onNavigateHome }: PatientRxPageProps) {
     };
   }, [token]);
 
-  // Live SSE + poll listener when patient connects with a 4-digit PIN before doctor hits Send
+  // Live SSE + poll + same-browser BroadcastChannel listener when patient waits on a 4-digit PIN
   useEffect(() => {
     if (!waitingLive || !/^\d{4}$/.test(pinInput)) return;
+
+    const deliver = (record: RxRecord) => {
+      setRx(record);
+      setWaitingLive(false);
+      speakConfirmation(record.patient_regional_summary, muted);
+    };
+
+    const channel =
+      typeof BroadcastChannel !== "undefined"
+        ? new BroadcastChannel("ashascribe-rx")
+        : null;
+    if (channel) {
+      channel.onmessage = (ev: MessageEvent<RxRecord>) => {
+        if (ev.data && ev.data.pin === pinInput) {
+          deliver(ev.data);
+        }
+      };
+    }
 
     const es = new EventSource(getRxStreamUrl(pinInput));
     es.addEventListener("rx", (ev) => {
       try {
         const parsed = JSON.parse((ev as MessageEvent).data) as RxRecord;
-        setRx(parsed);
-        setWaitingLive(false);
-        speakConfirmation(parsed.patient_regional_summary, muted);
+        deliver(parsed);
       } catch {
         // Ignore malformed SSE event
       }
     });
 
-    const pollId = window.setInterval(() => {
+    const checkPin = () => {
       void fetchRxByPin(pinInput)
-        .then((data) => {
-          setRx(data);
-          setWaitingLive(false);
-          speakConfirmation(data.patient_regional_summary, muted);
-        })
+        .then((data) => deliver(data))
         .catch(() => {
           // Still waiting for doctor to send
         });
-    }, 3000);
+    };
+
+    const pollId = window.setInterval(checkPin, 2000);
 
     return () => {
+      channel?.close();
       es.close();
       window.clearInterval(pollId);
     };
@@ -172,11 +198,18 @@ export function PatientRxPage({ token, onNavigateHome }: PatientRxPageProps) {
             </form>
 
             {waitingLive && (
-              <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-violet-300 bg-violet-50 px-4 py-1.5 text-xs font-bold text-[#6D28D9]">
-                <Radio className="h-4 w-4 animate-pulse" />
-                <span>
-                  Connected on PIN {pinInput} — waiting for doctor to hit Send...
-                </span>
+              <div className="mt-4 space-y-2">
+                <div className="inline-flex items-center gap-2 rounded-full border border-violet-300 bg-violet-50 px-4 py-1.5 text-xs font-bold text-[#6D28D9]">
+                  <Radio className="h-4 w-4 animate-pulse" />
+                  <span>
+                    Connected on PIN {pinInput} — waiting for doctor to hit Send...
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Make sure the doctor enters PIN{" "}
+                  <span className="font-mono font-bold text-[#6D28D9]">{pinInput}</span>{" "}
+                  before clicking <strong>Send to Patient Mobile</strong> (or scan the QR code).
+                </p>
               </div>
             )}
 
@@ -332,6 +365,21 @@ export function PatientRxPage({ token, onNavigateHome }: PatientRxPageProps) {
                     Follow-up: {rx.next_followup_date}
                   </span>
                 )}
+              </div>
+
+              <div className="pt-1 text-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopSpeaking();
+                    setRx(null);
+                    setWaitingLive(false);
+                    setError(null);
+                  }}
+                  className="stu-btn-secondary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold"
+                >
+                  <span>Connect Another PIN</span>
+                </button>
               </div>
             </div>
           </article>

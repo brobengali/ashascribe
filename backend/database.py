@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import secrets
 import sqlite3
@@ -6,9 +7,12 @@ from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from typing import Iterator
 
+import httpx
+
 from config import load_settings
 from models import RxMedication, RxRecord, RxSendRequest, VisitCreate, VisitRecord
 
+logger = logging.getLogger(__name__)
 _INITIALIZED_PATHS: set[str] = set()
 
 
@@ -269,6 +273,79 @@ def _row_to_rx(row: sqlite3.Row) -> RxRecord:
     )
 
 
+def _blob_config() -> tuple[str, str] | None:
+    """Return (rw_token, store_id) when Vercel Blob credentials are configured."""
+    token = os.getenv("BLOB_READ_WRITE_TOKEN", "").strip()
+    if not token:
+        return None
+    store_id = os.getenv("BLOB_STORE_ID", "").strip().removeprefix("store_")
+    if not store_id and token.startswith("vercel_blob_rw_"):
+        parts = token.split("_")
+        if len(parts) >= 4:
+            store_id = parts[3]
+    return (token, store_id) if store_id else (token, "")
+
+
+def _blob_put_rx(pathname: str, record: RxRecord) -> None:
+    """Best-effort replication of an Rx record to Vercel Blob for cross-instance sync."""
+    cfg = _blob_config()
+    if not cfg:
+        return
+    token, _ = cfg
+    try:
+        with httpx.Client(timeout=4.5) as client:
+            resp = client.put(
+                f"https://blob.vercel-storage.com/{pathname}",
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "x-content-type": "application/json",
+                    "x-access": "private",
+                    "x-add-random-suffix": "0",
+                    "x-allow-overwrite": "1",
+                    "x-cache-control-max-age": "0",
+                },
+                content=json.dumps(record.model_dump()),
+            )
+            if resp.status_code >= 400:
+                logger.warning("Vercel Blob PUT %s failed (%s)", pathname, resp.status_code)
+    except Exception as exc:
+        logger.warning("Vercel Blob PUT %s error: %s", pathname, exc)
+
+
+def _blob_get_rx(pathname: str) -> RxRecord | None:
+    """Fetch an Rx JSON record from private Vercel Blob if configured."""
+    cfg = _blob_config()
+    if not cfg:
+        return None
+    token, store_id = cfg
+    headers = {"Authorization": f"Bearer {token}", "Cache-Control": "no-store"}
+    try:
+        with httpx.Client(timeout=3.5) as client:
+            if store_id:
+                direct_url = f"https://{store_id}.private.blob.vercel-storage.com/{pathname}"
+                resp = client.get(direct_url, headers=headers)
+                if resp.status_code == 200:
+                    return RxRecord(**resp.json())
+
+            # Fallback lookup by prefix in case blob store access mode differs
+            list_resp = client.get(
+                "https://blob.vercel-storage.com",
+                params={"prefix": pathname, "limit": "1"},
+                headers=headers,
+            )
+            if list_resp.status_code == 200:
+                blobs = list_resp.json().get("blobs") or []
+                if blobs:
+                    dl_url = blobs[0].get("downloadUrl") or blobs[0].get("url")
+                    if dl_url:
+                        dl_resp = client.get(dl_url, headers=headers)
+                        if dl_resp.status_code == 200:
+                            return RxRecord(**dl_resp.json())
+    except Exception as exc:
+        logger.warning("Vercel Blob GET %s error: %s", pathname, exc)
+    return None
+
+
 def create_prescription(payload: RxSendRequest) -> RxRecord:
     token = secrets.token_urlsafe(6).replace("-", "a").replace("_", "b")
     pin = payload.pin or f"{secrets.randbelow(9000) + 1000}"
@@ -307,21 +384,32 @@ def create_prescription(payload: RxSendRequest) -> RxRecord:
         row = conn.execute(
             "SELECT * FROM prescriptions WHERE token = ?", (token,)
         ).fetchone()
-    return _row_to_rx(row)
+    record = _row_to_rx(row)
+    _blob_put_rx(f"rx/tokens/{record.token}.json", record)
+    _blob_put_rx(f"rx/pins/{record.pin}.json", record)
+    return record
 
 
 def get_prescription_by_token(token: str) -> RxRecord | None:
+    clean_token = token.strip()
     with get_connection() as conn:
         row = conn.execute(
-            "SELECT * FROM prescriptions WHERE token = ?", (token.strip(),)
+            "SELECT * FROM prescriptions WHERE token = ?", (clean_token,)
         ).fetchone()
-    return _row_to_rx(row) if row else None
+    if row:
+        return _row_to_rx(row)
+    return _blob_get_rx(f"rx/tokens/{clean_token}.json")
 
 
 def get_latest_prescription_by_pin(pin: str) -> RxRecord | None:
+    clean_pin = pin.strip()
     with get_connection() as conn:
         row = conn.execute(
             "SELECT * FROM prescriptions WHERE pin = ? ORDER BY created_at DESC LIMIT 1",
-            (pin.strip(),),
+            (clean_pin,),
         ).fetchone()
-    return _row_to_rx(row) if row else None
+    local_rec = _row_to_rx(row) if row else None
+    blob_rec = _blob_get_rx(f"rx/pins/{clean_pin}.json")
+    if blob_rec and (not local_rec or blob_rec.created_at >= local_rec.created_at):
+        return blob_rec
+    return local_rec
