@@ -24,6 +24,8 @@ from models import (  # noqa: E402
     ExtractRequest,
     FollowupUpdate,
     PatchFieldRequest,
+    RxExtractRequest,
+    RxSendRequest,
     VisitCreate,
 )
 
@@ -302,6 +304,162 @@ class AshaScribeQATests(unittest.TestCase):
                 )
                 self.assertEqual(res["parser_mode"], "rule_engine")
                 self.assertEqual(res["risk_level"], "HIGH_RISK")
+
+    def test_rx_self_correction_and_shorthand_expansion(self) -> None:
+        res = _run(
+            main.extract_rx_endpoint(
+                RxExtractRequest(
+                    transcript=(
+                        "Ramesh Kumar, 42 yrs male, fever and body ache. "
+                        "Tab Paracetamol 500mg, nahi 650mg BD PC x 3 days. "
+                        "Follow up next week."
+                    ),
+                    language="Hinglish",
+                )
+            )
+        )
+        self.assertEqual(res.parser_mode, "rule_engine")
+        self.assertEqual(res.patient_name, "Ramesh Kumar")
+        self.assertEqual(res.risk_level, "ROUTINE")
+        self.assertTrue(len(res.medications) >= 1)
+        med = res.medications[0]
+        self.assertIn("Paracetamol", med.name)
+        self.assertEqual(med.dose.lower().replace(" ", ""), "650mg")
+        self.assertEqual(med.frequency_code, "BD")
+        self.assertIn("Twice daily", med.frequency_english)
+        self.assertIn("After food", med.timing_english)
+        self.assertIn("3 days", med.duration)
+        self.assertTrue(len(res.patient_regional_summary) > 10)
+
+    def test_rx_pregnancy_contraindication_flags_high_risk(self) -> None:
+        res = _run(
+            main.extract_rx_endpoint(
+                RxExtractRequest(
+                    transcript=(
+                        "Sunita Devi, 7th month ANC pregnant, headache and fever. "
+                        "Tab Ibuprofen 400mg BD PC x 3 days."
+                    ),
+                    language="Hinglish",
+                )
+            )
+        )
+        self.assertEqual(res.risk_level, "HIGH_RISK")
+        joined = " ".join(res.safety_warnings).lower()
+        self.assertIn("pregnancy", joined)
+        self.assertIn("ibuprofen", joined)
+
+    def test_rx_pediatric_dose_and_missing_dose_checks(self) -> None:
+        ped_res = _run(
+            main.extract_rx_endpoint(
+                RxExtractRequest(
+                    transcript=(
+                        "Aarav, 4 yrs child, weight 14 kg, fever. "
+                        "Tab Paracetamol 650mg BD x 3 days."
+                    ),
+                    language="Hinglish",
+                )
+            )
+        )
+        self.assertEqual(ped_res.risk_level, "HIGH_RISK")
+        self.assertTrue(any("pediatric" in w.lower() for w in ped_res.safety_warnings))
+
+        missing_res = _run(
+            main.extract_rx_endpoint(
+                RxExtractRequest(
+                    transcript="Meena Devi, 30 yrs female, Tab Azithromycin OD.",
+                    language="Marathi-English",
+                )
+            )
+        )
+        warnings_text = " ".join(missing_res.safety_warnings).lower()
+        self.assertIn("dose", warnings_text)
+        self.assertIn("duration", warnings_text)
+
+    def test_rx_send_token_and_pin_delivery_endpoints(self) -> None:
+        extracted = _run(
+            main.extract_rx_endpoint(
+                RxExtractRequest(
+                    transcript="Kavita, 28 yrs female, cough. Syr Cetirizine 5ml HS x 5 days.",
+                    language="Kanglish",
+                )
+            )
+        )
+        saved = main.send_rx_endpoint(
+            RxSendRequest(
+                patient_name=extracted.patient_name or "Kavita",
+                age_or_weight=extracted.age_or_weight,
+                diagnosis_or_symptoms=extracted.diagnosis_or_symptoms,
+                medications=extracted.medications,
+                advice=extracted.advice,
+                next_followup_date=extracted.next_followup_date,
+                safety_warnings=extracted.safety_warnings,
+                risk_level=extracted.risk_level,
+                clinic_summary=extracted.clinic_summary,
+                patient_regional_summary=extracted.patient_regional_summary,
+                language=extracted.language,
+                raw_transcript=extracted.raw_transcript,
+                pin="4821",
+            )
+        )
+        self.assertEqual(saved.pin, "4821")
+        self.assertTrue(saved.rx_path.startswith("/rx/"))
+
+        by_token = main.get_rx_by_token_endpoint(saved.token)
+        self.assertEqual(by_token.token, saved.token)
+        self.assertEqual(by_token.patient_name, "Kavita")
+
+        by_pin = main.get_rx_by_pin_endpoint("4821")
+        self.assertEqual(by_pin.token, saved.token)
+
+        with self.assertRaises(HTTPException) as ctx_tok:
+            main.get_rx_by_token_endpoint("nonexistent-token")
+        self.assertEqual(ctx_tok.exception.status_code, 404)
+
+        with self.assertRaises(HTTPException) as ctx_pin:
+            main.get_rx_by_pin_endpoint("9999")
+        self.assertEqual(ctx_pin.exception.status_code, 404)
+
+    def test_rx_gemini_null_safety_and_safety_net_override(self) -> None:
+        fake_gemini_rx = {
+            "patient_name": None,
+            "age_or_weight": "6th month ANC pregnant",
+            "diagnosis_or_symptoms": "fever",
+            "medications": [
+                {
+                    "name": "Tab Ibuprofen",
+                    "dose": "400mg",
+                    "frequency_code": "BD",
+                    "frequency_english": "Twice daily",
+                    "timing_english": "After food",
+                    "duration": "3 days",
+                    "regional_instruction": "Subah aur raat khane ke baad",
+                }
+            ],
+            "advice": None,
+            "next_followup_date": None,
+            "safety_warnings": None,
+            "risk_level": "ROUTINE",
+            "clinic_summary": None,
+            "patient_regional_summary": None,
+        }
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}, clear=False):
+            with patch.object(
+                extractor,
+                "_call_gemini_interaction",
+                new=AsyncMock(return_value=(fake_gemini_rx, "gemini-3.5-flash-lite")),
+            ):
+                res = _run(
+                    extractor.extract_rx(
+                        "6th month ANC pregnant fever Tab Ibuprofen 400mg BD x 3 days",
+                        "Hinglish",
+                    )
+                )
+                self.assertEqual(res["parser_mode"], "gemini")
+                self.assertEqual(res["risk_level"], "HIGH_RISK")
+                self.assertTrue(
+                    any("pregnancy" in w.lower() for w in res["safety_warnings"])
+                )
+                self.assertRegex(res["next_followup_date"], r"^\d{4}-\d{2}-\d{2}$")
 
 
 if __name__ == "__main__":

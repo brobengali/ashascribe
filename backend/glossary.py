@@ -108,3 +108,87 @@ def format_glossary_prompt_block() -> str:
     """Render compact Indian public-health glossary for Gemini system prompt."""
     lines = [f"- {k}: {v}" for k, v in PUBLIC_HEALTH_GLOSSARY.items()]
     return "\n".join(lines)
+
+
+RX_SHORTHAND_MAP = {
+    "OD": "Once daily",
+    "BD": "Twice daily",
+    "BID": "Twice daily",
+    "TDS": "Three times daily",
+    "TID": "Three times daily",
+    "QID": "Four times daily",
+    "HS": "At bedtime",
+    "SOS": "As needed",
+    "STAT": "Immediately",
+    "AC": "Before food",
+    "PC": "After food",
+    "TAB": "Tablet",
+    "CAP": "Capsule",
+    "SYR": "Syrup",
+    "INJ": "Injection",
+}
+
+RX_REGIONAL_SCHEDULE = {
+    "Hinglish": {
+        "OD": "din mein ek baar",
+        "BD": "subah aur raat",
+        "TDS": "subah, dopahar aur raat",
+        "QID": "din mein chaar baar",
+        "HS": "raat ko sone se pehle",
+        "SOS": "zaroorat padne par",
+        "STAT": "turant abhi",
+        "PC": "khane ke baad",
+        "AC": "khane se pehle",
+        "unit_tablet": "ek goli",
+        "unit_syrup": "ek chammach / mapi hui dose",
+        "days": "din tak",
+    },
+    "Kanglish": {
+        "OD": "dinakke ondu baari",
+        "BD": "beligge mattu raatri",
+        "TDS": "beligge, madhyahna mattu raatri",
+        "QID": "dinakke naalku baari",
+        "HS": "raatri malaguva munche",
+        "SOS": "avashyakate iddaga",
+        "STAT": "tuttಾಗಿ eegale",
+        "PC": "ootada nantara",
+        "AC": "ootakke munche",
+        "unit_tablet": "ondu maatre",
+        "unit_syrup": "ondu spoon / alate dose",
+        "days": "dinagala kaala",
+    },
+    "Marathi-English": {
+        "OD": "divsatun ekda",
+        "BD": "sakali aani ratri",
+        "TDS": "sakali, dupari aani ratri",
+        "QID": "divsatun char vela",
+        "HS": "ratri jhopnyapurvi",
+        "SOS": "garaj aslyas",
+        "STAT": "taatkal aata",
+        "PC": "jevnanantar",
+        "AC": "jevnaaadhi",
+        "unit_tablet": "ek goli",
+        "unit_syrup": "ek chamcha / mojlela dose",
+        "days": "divas",
+    },
+}
+
+PREGNANCY_CONTRAINDICATED_DRUGS = (
+    "ibuprofen",
+    "diclofenac",
+    "naproxen",
+    "aspirin",
+    "aceclofenac",
+    "nimesulide",
+    "doxycycline",
+    "tetracycline",
+    "ciprofloxacin",
+    "levofloxacin",
+    "atorvastatin",
+    "rosuvastatin",
+    "isotretinoin",
+    "methotrexate",
+    "warfarin",
+    "misoprostol",
+)
+

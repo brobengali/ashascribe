@@ -95,3 +95,67 @@ class HealthResponse(BaseModel):
     active_model: Optional[str] = None
     available_models: list[str] = Field(default_factory=list)
     total_visits: int
+
+
+class RxMedication(BaseModel):
+    name: str = Field(..., min_length=1, max_length=150)
+    dose: str = Field(default="", max_length=80)
+    frequency_code: str = Field(default="", max_length=20)
+    frequency_english: str = Field(default="", max_length=80)
+    timing_english: str = Field(default="", max_length=80)
+    duration: str = Field(default="", max_length=60)
+    regional_instruction: str = Field(default="", max_length=300)
+
+
+class RxExtractRequest(BaseModel):
+    transcript: str = Field(..., min_length=1, max_length=4000)
+    language: Language = Field(default="Hinglish")
+    model: Optional[str] = Field(default=None, max_length=64)
+
+    @field_validator("transcript")
+    @classmethod
+    def reject_blank_rx_transcript(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Transcript cannot be blank.")
+        return cleaned
+
+
+class RxExtractResponse(BaseModel):
+    patient_name: str = ""
+    age_or_weight: str = ""
+    diagnosis_or_symptoms: str = ""
+    medications: list[RxMedication] = Field(default_factory=list)
+    advice: str = ""
+    next_followup_date: str = ""
+    safety_warnings: list[str] = Field(default_factory=list)
+    risk_level: RiskLevel = "ROUTINE"
+    clinic_summary: str = ""
+    patient_regional_summary: str = ""
+    parser_mode: ParserMode = "rule_engine"
+    model_used: Optional[str] = None
+    raw_transcript: str = ""
+    language: Language = "Hinglish"
+
+
+class RxSendRequest(BaseModel):
+    patient_name: str = Field(default="", max_length=200)
+    age_or_weight: str = Field(default="", max_length=100)
+    diagnosis_or_symptoms: str = Field(default="", max_length=500)
+    medications: list[RxMedication] = Field(default_factory=list)
+    advice: str = Field(default="", max_length=500)
+    next_followup_date: str = Field(default="", pattern=ISO_DATE_PATTERN)
+    safety_warnings: list[str] = Field(default_factory=list)
+    risk_level: RiskLevel = "ROUTINE"
+    clinic_summary: str = Field(default="", max_length=2000)
+    patient_regional_summary: str = Field(default="", max_length=2000)
+    language: Language = Field(default="Hinglish")
+    raw_transcript: str = Field(default="", max_length=4000)
+    pin: Optional[str] = Field(default=None, pattern=r"^\d{4}$")
+
+
+class RxRecord(RxSendRequest):
+    token: str
+    pin: str
+    rx_path: str
+    created_at: str

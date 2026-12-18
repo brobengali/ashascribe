@@ -1,7 +1,9 @@
 """AshaScribe FastAPI application entrypoint."""
 
+import asyncio
 import csv
 import io
+import json
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Path, Request, Response
@@ -11,13 +13,22 @@ from fastapi.responses import StreamingResponse
 from config import SUPPORTED_GEMINI_MODELS, load_settings
 from database import (
     count_visits,
+    create_prescription,
     create_visit,
     delete_visit,
+    get_latest_prescription_by_pin,
+    get_prescription_by_token,
     init_db,
     list_visits,
     update_followup_status,
 )
-from extractor import extract_visit, get_parser_mode, is_gemini_configured, patch_visit_field
+from extractor import (
+    extract_rx,
+    extract_visit,
+    get_parser_mode,
+    is_gemini_configured,
+    patch_visit_field,
+)
 from models import (
     ExtractRequest,
     ExtractResponse,
@@ -25,6 +36,10 @@ from models import (
     HealthResponse,
     PatchFieldRequest,
     PatchFieldResponse,
+    RxExtractRequest,
+    RxExtractResponse,
+    RxRecord,
+    RxSendRequest,
     VisitCreate,
     VisitRecord,
 )
@@ -174,3 +189,56 @@ def export_visits_csv() -> StreamingResponse:
             "Content-Disposition": 'attachment; filename="ashascribe_rch_register.csv"'
         },
     )
+
+
+@app.post("/api/rx/extract", response_model=RxExtractResponse)
+async def extract_rx_endpoint(payload: RxExtractRequest) -> RxExtractResponse:
+    result = await extract_rx(payload.transcript, payload.language, payload.model)
+    return RxExtractResponse(**result)
+
+
+@app.post("/api/rx/send", response_model=RxRecord, status_code=201)
+def send_rx_endpoint(payload: RxSendRequest) -> RxRecord:
+    return create_prescription(payload)
+
+
+@app.get("/api/rx/pin/{pin}", response_model=RxRecord)
+def get_rx_by_pin_endpoint(pin: str = Path(..., pattern=r"^\d{4}$")) -> RxRecord:
+    record = get_latest_prescription_by_pin(pin)
+    if not record:
+        raise HTTPException(status_code=404, detail="No prescription found for this PIN yet.")
+    return record
+
+
+@app.get("/api/rx/stream/{pin}")
+async def stream_rx_by_pin(
+    request: Request,
+    pin: str = Path(..., pattern=r"^\d{4}$"),
+    after: str = "",
+) -> StreamingResponse:
+    """Server-Sent Events stream pushing a live prescription when sent to a 4-digit PIN."""
+
+    async def event_generator():
+        for _ in range(25):
+            if await request.is_disconnected():
+                break
+            record = get_latest_prescription_by_pin(pin)
+            if record and record.created_at > after:
+                yield f"event: rx\ndata: {json.dumps(record.model_dump())}\n\n"
+                return
+            yield ": keepalive\n\n"
+            await asyncio.sleep(1.0)
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@app.get("/api/rx/{token}", response_model=RxRecord)
+def get_rx_by_token_endpoint(token: str = Path(..., min_length=4, max_length=32)) -> RxRecord:
+    record = get_prescription_by_token(token)
+    if not record:
+        raise HTTPException(status_code=404, detail="Prescription link not found or expired.")
+    return record

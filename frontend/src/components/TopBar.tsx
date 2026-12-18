@@ -4,19 +4,23 @@ import {
   Cpu,
   Globe,
   RefreshCw,
+  Smartphone,
   Sparkles,
   Stethoscope,
   Wifi,
   WifiOff,
 } from "lucide-react";
-import { HealthStatus, Language } from "../types";
+import { AppRole, HealthStatus, Language } from "../types";
 
 interface TopBarProps {
+  role: AppRole;
+  onRoleChange: (role: AppRole) => void;
   language: Language;
   onLanguageChange: (lang: Language) => void;
   selectedModel: string;
   onModelChange: (model: string) => void;
   onBackToFrontPage?: () => void;
+  onOpenPatientReceiver?: () => void;
   isOffline: boolean;
   simulatedOffline: boolean;
   onToggleSimulatedOffline: () => void;
@@ -28,11 +32,14 @@ interface TopBarProps {
 const LANGUAGES: Language[] = ["Hinglish", "Kanglish", "Marathi-English"];
 
 export function TopBar({
+  role,
+  onRoleChange,
   language,
   onLanguageChange,
   selectedModel,
   onModelChange,
   onBackToFrontPage,
+  onOpenPatientReceiver,
   isOffline,
   simulatedOffline,
   onToggleSimulatedOffline,
@@ -67,12 +74,12 @@ export function TopBar({
                 AshaScribe
               </h1>
               <p className="text-[11px] font-medium text-slate-500 leading-tight">
-                RCH / ANMOL Voice Register
+                {role === "rx" ? "Doctor / Nurse Voice Rx" : "RCH / ANMOL Voice Register"}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <div className="relative flex items-center">
               <Globe className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-500" />
               <select
@@ -115,8 +122,56 @@ export function TopBar({
           </div>
         </div>
 
+        {/* Role Switcher: ASHA Field Mode | Doctor / Nurse Rx Mode */}
+        <div className="mt-2.5 flex items-center justify-between gap-2">
+          <div
+            role="tablist"
+            aria-label="Clinical mode"
+            className="inline-flex flex-1 rounded-lg border border-slate-200 bg-slate-100 p-0.5"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={role === "asha"}
+              onClick={() => onRoleChange("asha")}
+              className={`flex-1 rounded-md px-2.5 py-1 text-xs font-bold transition ${
+                role === "asha"
+                  ? "bg-white text-[#6D28D9] shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              ASHA Field Mode
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={role === "rx"}
+              onClick={() => onRoleChange("rx")}
+              className={`flex-1 rounded-md px-2.5 py-1 text-xs font-bold transition ${
+                role === "rx"
+                  ? "bg-[#6D28D9] text-white shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Doctor / Nurse Rx
+            </button>
+          </div>
+
+          {onOpenPatientReceiver && (
+            <button
+              type="button"
+              onClick={onOpenPatientReceiver}
+              title="Open Patient Mobile Rx Receiver (/rx)"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-[11px] font-bold text-[#6D28D9] hover:bg-violet-100"
+            >
+              <Smartphone className="h-3.5 w-3.5" />
+              <span>Patient Rx</span>
+            </button>
+          )}
+        </div>
+
         {/* Status Bar: Connection + Pending Sync + Parser Mode */}
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
           <div className="flex flex-wrap items-center gap-1.5">
             {isOffline ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 font-semibold text-amber-800">

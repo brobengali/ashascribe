@@ -1,11 +1,15 @@
+import json
 import os
+import secrets
 import sqlite3
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from typing import Iterator
 
 from config import load_settings
-from models import VisitCreate, VisitRecord
+from models import RxMedication, RxRecord, RxSendRequest, VisitCreate, VisitRecord
+
+_INITIALIZED_PATHS: set[str] = set()
 
 
 def get_db_path() -> str:
@@ -39,6 +43,31 @@ def _ensure_schema_and_seed(conn: sqlite3.Connection) -> None:
         """
     )
 
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS prescriptions (
+            token TEXT PRIMARY KEY,
+            pin TEXT NOT NULL,
+            patient_name TEXT NOT NULL,
+            age_or_weight TEXT NOT NULL DEFAULT '',
+            diagnosis_or_symptoms TEXT NOT NULL DEFAULT '',
+            medications_json TEXT NOT NULL DEFAULT '[]',
+            safety_warnings_json TEXT NOT NULL DEFAULT '[]',
+            risk_level TEXT NOT NULL DEFAULT 'ROUTINE',
+            advice TEXT NOT NULL DEFAULT '',
+            next_followup_date TEXT NOT NULL DEFAULT '',
+            clinic_summary TEXT NOT NULL DEFAULT '',
+            patient_regional_summary TEXT NOT NULL DEFAULT '',
+            language TEXT NOT NULL DEFAULT 'Hinglish',
+            raw_transcript TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        )
+        """
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_prescriptions_pin_created ON prescriptions (pin, created_at DESC)"
+    )
+
     row = conn.execute("SELECT COUNT(*) AS cnt FROM visits").fetchone()
     if row and row["cnt"] == 0:
         _seed_initial_visits(conn)
@@ -48,12 +77,17 @@ def _ensure_schema_and_seed(conn: sqlite3.Connection) -> None:
 def get_connection() -> Iterator[sqlite3.Connection]:
     """Yield a SQLite connection configured with dict-like row access and auto-init."""
     db_path = get_db_path()
-    needs_init = not os.path.exists(db_path) or os.path.getsize(db_path) == 0
+    needs_init = (
+        db_path not in _INITIALIZED_PATHS
+        or not os.path.exists(db_path)
+        or os.path.getsize(db_path) == 0
+    )
     conn = sqlite3.connect(db_path, timeout=10.0, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     try:
         if needs_init:
             _ensure_schema_and_seed(conn)
+            _INITIALIZED_PATHS.add(db_path)
         yield conn
         conn.commit()
     finally:
@@ -64,6 +98,7 @@ def init_db() -> None:
     """Initialize SQLite schema and seed realistic ASHA visits if empty."""
     with get_connection() as conn:
         _ensure_schema_and_seed(conn)
+        _INITIALIZED_PATHS.add(get_db_path())
 
 
 def _seed_initial_visits(conn: sqlite3.Connection) -> None:
@@ -209,3 +244,84 @@ def delete_visit(visit_id: int) -> bool:
     with get_connection() as conn:
         cursor = conn.execute("DELETE FROM visits WHERE id = ?", (visit_id,))
     return cursor.rowcount > 0
+
+
+def _row_to_rx(row: sqlite3.Row) -> RxRecord:
+    meds_raw = json.loads(row["medications_json"] or "[]")
+    warnings_raw = json.loads(row["safety_warnings_json"] or "[]")
+    return RxRecord(
+        token=row["token"],
+        pin=row["pin"],
+        rx_path=f"/rx/{row['token']}",
+        patient_name=row["patient_name"],
+        age_or_weight=row["age_or_weight"],
+        diagnosis_or_symptoms=row["diagnosis_or_symptoms"],
+        medications=[RxMedication(**m) for m in meds_raw],
+        safety_warnings=[str(w) for w in warnings_raw],
+        risk_level=row["risk_level"],
+        advice=row["advice"],
+        next_followup_date=row["next_followup_date"],
+        clinic_summary=row["clinic_summary"],
+        patient_regional_summary=row["patient_regional_summary"],
+        language=row["language"],
+        raw_transcript=row["raw_transcript"],
+        created_at=row["created_at"],
+    )
+
+
+def create_prescription(payload: RxSendRequest) -> RxRecord:
+    token = secrets.token_urlsafe(6).replace("-", "a").replace("_", "b")
+    pin = payload.pin or f"{secrets.randbelow(9000) + 1000}"
+    created_at = datetime.now(timezone.utc).isoformat()
+    meds_json = json.dumps([m.model_dump() for m in payload.medications])
+    warnings_json = json.dumps(payload.safety_warnings)
+
+    with get_connection() as conn:
+        conn.execute(
+            """
+            INSERT INTO prescriptions (
+                token, pin, patient_name, age_or_weight, diagnosis_or_symptoms,
+                medications_json, safety_warnings_json, risk_level, advice,
+                next_followup_date, clinic_summary, patient_regional_summary,
+                language, raw_transcript, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                token,
+                pin,
+                payload.patient_name.strip() or "Unnamed Patient",
+                payload.age_or_weight.strip(),
+                payload.diagnosis_or_symptoms.strip(),
+                meds_json,
+                warnings_json,
+                payload.risk_level,
+                payload.advice.strip(),
+                payload.next_followup_date.strip(),
+                payload.clinic_summary.strip(),
+                payload.patient_regional_summary.strip(),
+                payload.language,
+                payload.raw_transcript.strip(),
+                created_at,
+            ),
+        )
+        row = conn.execute(
+            "SELECT * FROM prescriptions WHERE token = ?", (token,)
+        ).fetchone()
+    return _row_to_rx(row)
+
+
+def get_prescription_by_token(token: str) -> RxRecord | None:
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT * FROM prescriptions WHERE token = ?", (token.strip(),)
+        ).fetchone()
+    return _row_to_rx(row) if row else None
+
+
+def get_latest_prescription_by_pin(pin: str) -> RxRecord | None:
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT * FROM prescriptions WHERE pin = ? ORDER BY created_at DESC LIMIT 1",
+            (pin.strip(),),
+        ).fetchone()
+    return _row_to_rx(row) if row else None

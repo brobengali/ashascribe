@@ -1,8 +1,10 @@
 import type {
+  ExtractedRx,
   ExtractedVisit,
   HealthStatus,
   Language,
   PatchFieldResponse,
+  RxRecord,
   VisitRecord,
 } from "./types";
 
@@ -140,4 +142,53 @@ export function buildWhatsAppReferralUrl(visit: {
   const phcNumber = (import.meta.env.VITE_PHC_WHATSAPP_NUMBER || "").replace(/\D/g, "");
   const base = phcNumber ? `https://wa.me/${phcNumber}` : "https://wa.me/";
   return `${base}?text=${encodeURIComponent(lines.join("\n"))}`;
+}
+
+export function extractRx(
+  transcript: string,
+  language: Language,
+  model?: string
+): Promise<ExtractedRx> {
+  return requestJson<ExtractedRx>("/api/rx/extract", {
+    method: "POST",
+    body: JSON.stringify({ transcript, language, ...(model ? { model } : {}) }),
+  });
+}
+
+export function sendRxToPatient(
+  rx: Omit<ExtractedRx, "parser_mode" | "model_used"> & { pin?: string }
+): Promise<RxRecord> {
+  return requestJson<RxRecord>("/api/rx/send", {
+    method: "POST",
+    body: JSON.stringify(rx),
+  });
+}
+
+export function fetchRxByToken(token: string): Promise<RxRecord> {
+  return requestJson<RxRecord>(`/api/rx/${encodeURIComponent(token)}`);
+}
+
+export function fetchRxByPin(pin: string): Promise<RxRecord> {
+  return requestJson<RxRecord>(`/api/rx/pin/${encodeURIComponent(pin)}`);
+}
+
+export function getRxStreamUrl(pin: string, after = ""): string {
+  const qs = after ? `?after=${encodeURIComponent(after)}` : "";
+  return `${API_BASE}/api/rx/stream/${encodeURIComponent(pin)}${qs}`;
+}
+
+export function buildPatientRxWhatsAppUrl(rx: {
+  patient_name: string;
+  clinic_summary: string;
+  patient_regional_summary: string;
+  rx_url?: string;
+}): string {
+  const parts = [
+    `*Digital Prescription (AshaScribe)*`,
+    rx.clinic_summary,
+    "",
+    `Patient Guide: ${rx.patient_regional_summary}`,
+    rx.rx_url ? `Open Digital Rx: ${rx.rx_url}` : "",
+  ].filter(Boolean);
+  return `https://wa.me/?text=${encodeURIComponent(parts.join("\n"))}`;
 }

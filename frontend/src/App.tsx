@@ -3,27 +3,34 @@ import { CalendarCheck, ClipboardList, Mic } from "lucide-react";
 import {
   createVisit,
   deleteVisit,
+  extractRx,
   extractVisit,
   fetchHealth,
   fetchVisits,
   patchVisitField,
+  sendRxToPatient,
   toggleFollowup,
 } from "./api";
 import { ClinicalRecordPage } from "./components/ClinicalRecordPage";
 import { FaqsPage } from "./components/FaqsPage";
 import { FollowupsTab } from "./components/FollowupsTab";
 import { HomePage } from "./components/HomePage";
+import { PatientRxPage } from "./components/PatientRxPage";
 import { RecordTab } from "./components/RecordTab";
 import { RegisterTab } from "./components/RegisterTab";
+import { RxTab } from "./components/RxTab";
 import { SiteLayout } from "./components/SiteLayout";
 import { TopBar } from "./components/TopBar";
 import { WorkflowPage } from "./components/WorkflowPage";
 import {
+  AppRole,
   DemoSample,
+  ExtractedRx,
   ExtractedVisit,
   HealthStatus,
   Language,
   QueuedSyncItem,
+  RxRecord,
   TabKey,
   VisitRecord,
 } from "./types";
@@ -43,6 +50,16 @@ function tabFromPath(path: string): TabKey {
 
 function isAppRoute(path: string): boolean {
   return path === "/app" || path.startsWith("/app/");
+}
+
+function isPatientRxRoute(path: string): boolean {
+  return path === "/rx" || path.startsWith("/rx/");
+}
+
+function rxTokenFromPath(path: string): string | undefined {
+  if (!path.startsWith("/rx/")) return undefined;
+  const tok = path.slice(4).trim();
+  return tok || undefined;
 }
 
 function loadQueue(): QueuedSyncItem[] {
@@ -87,6 +104,7 @@ export default function App() {
 
   const isOffline = !browserOnline || simulatedOffline;
   const activeTab: TabKey = tabFromPath(pathname);
+  const activeRole: AppRole = pathname === "/app/rx" ? "rx" : "asha";
 
   const navigate = useCallback((targetPath: string) => {
     const next = normalizePath(targetPath);
@@ -340,7 +358,47 @@ export default function App() {
     navigate("/app/record");
   };
 
+  const handleExtractRx = async (
+    transcript: string,
+    lang: Language
+  ): Promise<ExtractedRx | null> => {
+    try {
+      return await extractRx(transcript, lang, selectedModel || undefined);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Failed to structure prescription.",
+        "error"
+      );
+      return null;
+    }
+  };
+
+  const handleSendRx = async (
+    rxPayload: Omit<ExtractedRx, "parser_mode" | "model_used"> & { pin?: string }
+  ): Promise<RxRecord | null> => {
+    try {
+      const saved = await sendRxToPatient(rxPayload);
+      showToast(`Prescription ready on PIN ${saved.pin} & QR link!`, "success");
+      return saved;
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Failed to publish prescription.",
+        "error"
+      );
+      return null;
+    }
+  };
+
   const pendingFollowups = visits.filter((v) => !v.followup_completed).length;
+
+  if (isPatientRxRoute(pathname)) {
+    return (
+      <PatientRxPage
+        token={rxTokenFromPath(pathname)}
+        onNavigateHome={() => navigate("/")}
+      />
+    );
+  }
 
   if (!isAppRoute(pathname)) {
     const publicPath =
@@ -376,11 +434,16 @@ export default function App() {
     <div className="stu-canvas min-h-screen text-[#191a23] sm:py-4">
       <div className="mx-auto flex min-h-screen max-w-xl flex-col bg-[#f7f6fa] sm:min-h-[calc(100vh-2rem)] sm:overflow-hidden sm:rounded-2xl sm:border-[1.5px] sm:border-[#191a23] sm:shadow-[4px_4px_0_#191a23]">
         <TopBar
+          role={activeRole}
+          onRoleChange={(nextRole) =>
+            navigate(nextRole === "rx" ? "/app/rx" : "/app/record")
+          }
           language={language}
           onLanguageChange={setLanguage}
           selectedModel={selectedModel}
           onModelChange={setSelectedModel}
           onBackToFrontPage={() => navigate("/")}
+          onOpenPatientReceiver={() => navigate("/rx")}
           isOffline={isOffline}
           simulatedOffline={simulatedOffline}
           onToggleSimulatedOffline={() => setSimulatedOffline((v) => !v)}
@@ -406,33 +469,46 @@ export default function App() {
         )}
 
         <main className="flex-1 px-4 pb-24 pt-4">
-          {activeTab === "record" && (
-            <RecordTab
+          {activeRole === "rx" ? (
+            <RxTab
               language={language}
               onLanguageChange={setLanguage}
-              initialSample={pendingDemo}
-              onInitialSampleConsumed={() => setPendingDemo(null)}
               isOffline={isOffline}
-              onExtract={handleExtract}
-              onPatchField={handlePatchField}
-              onSaveVisit={handleSaveVisit}
-              onQueueOfflineTranscript={handleQueueOfflineTranscript}
+              onExtractRx={handleExtractRx}
+              onSendRx={handleSendRx}
             />
-          )}
+          ) : (
+            <>
+              {activeTab === "record" && (
+                <RecordTab
+                  language={language}
+                  onLanguageChange={setLanguage}
+                  initialSample={pendingDemo}
+                  onInitialSampleConsumed={() => setPendingDemo(null)}
+                  isOffline={isOffline}
+                  onExtract={handleExtract}
+                  onPatchField={handlePatchField}
+                  onSaveVisit={handleSaveVisit}
+                  onQueueOfflineTranscript={handleQueueOfflineTranscript}
+                />
+              )}
 
-          {activeTab === "register" && (
-            <RegisterTab visits={visits} onDeleteVisit={handleDeleteVisit} />
-          )}
+              {activeTab === "register" && (
+                <RegisterTab visits={visits} onDeleteVisit={handleDeleteVisit} />
+              )}
 
-          {activeTab === "followups" && (
-            <FollowupsTab
-              visits={visits}
-              onToggleFollowup={handleToggleFollowup}
-            />
+              {activeTab === "followups" && (
+                <FollowupsTab
+                  visits={visits}
+                  onToggleFollowup={handleToggleFollowup}
+                />
+              )}
+            </>
           )}
         </main>
 
-        {/* Bottom 3-Tab Navigation */}
+        {/* Bottom 3-Tab Navigation (ASHA Field Mode) */}
+        {activeRole === "asha" && (
         <nav className="sticky bottom-0 z-20 border-t border-slate-200 bg-white/95 backdrop-blur">
           <div className="grid grid-cols-3">
             <button
@@ -489,6 +565,7 @@ export default function App() {
             </button>
           </div>
         </nav>
+        )}
       </div>
     </div>
   );

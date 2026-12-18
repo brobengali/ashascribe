@@ -3,6 +3,7 @@ export type VisitType = "ANC" | "Newborn" | "Immunization" | "General";
 export type RiskLevel = "ROUTINE" | "HIGH_RISK";
 export type ParserMode = "gemini" | "rule_engine";
 export type TabKey = "record" | "register" | "followups";
+export type AppRole = "asha" | "rx";
 
 export interface ExtractedVisit {
   patient_name: string;
@@ -103,5 +104,69 @@ export const DEMO_SAMPLES: DemoSample[] = [
     riskBadge: "ROUTINE",
     transcript:
       "Pooja Patil, 4 months baby, Pentavalent vaccine dili aahe, weight normal aahe, next month follow up.",
+  },
+];
+
+export interface RxMedication {
+  name: string;
+  dose: string;
+  frequency_code: string;
+  frequency_english: string;
+  timing_english: string;
+  duration: string;
+  regional_instruction: string;
+}
+
+export interface ExtractedRx {
+  patient_name: string;
+  age_or_weight: string;
+  diagnosis_or_symptoms: string;
+  medications: RxMedication[];
+  advice: string;
+  next_followup_date: string;
+  safety_warnings: string[];
+  risk_level: RiskLevel;
+  clinic_summary: string;
+  patient_regional_summary: string;
+  parser_mode: ParserMode;
+  model_used?: string | null;
+  raw_transcript: string;
+  language: Language;
+}
+
+export interface RxRecord extends Omit<ExtractedRx, "parser_mode" | "model_used"> {
+  token: string;
+  pin: string;
+  rx_path: string;
+  created_at: string;
+}
+
+export const RX_DEMO_SAMPLES: DemoSample[] = [
+  {
+    id: "rx-fever-correction",
+    label: "Hinglish — Fever Rx + Self-Correction",
+    tag: "500mg → 650mg + BD PC",
+    language: "Hinglish",
+    riskBadge: "ROUTINE",
+    transcript:
+      "Ramesh Verma, 42 male, viral fever 101, Tab Paracetamol 500mg, nahi 650mg BD PC 3 days, ORS packet aur plenty of fluids.",
+  },
+  {
+    id: "rx-pregnancy-alert",
+    label: "Hinglish — Pregnancy Contraindication Check",
+    tag: "ANC Safety Alert",
+    language: "Hinglish",
+    riskBadge: "HIGH_RISK",
+    transcript:
+      "Geeta Devi, 6th month pregnant ANC, body pain, Tab Ibuprofen 400mg BD PC 3 days.",
+  },
+  {
+    id: "rx-pediatric-alert",
+    label: "Kanglish — Pediatric Dose Mismatch",
+    tag: "Child Weight Check",
+    language: "Kanglish",
+    riskBadge: "HIGH_RISK",
+    transcript:
+      "Aarav, 4 years child 14 kg, fever ide, Tab Paracetamol 650mg TDS PC 3 days.",
   },
 ];

@@ -15,8 +15,15 @@ from clinical_rules import (
     patch_record_rule_engine,
 )
 from config import SUPPORTED_GEMINI_MODELS, load_settings
-from glossary import format_glossary_prompt_block
+from glossary import RX_SHORTHAND_MAP, format_glossary_prompt_block
 from models import ParserMode
+from rx_engine import (
+    build_clinic_summary,
+    build_patient_regional_summary,
+    evaluate_rx_safety_checks,
+    parse_rx_rule_engine,
+    resolve_rx_self_corrections,
+)
 
 ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -87,6 +94,51 @@ PATCH_JSON_SCHEMA: dict[str, Any] = {
         "regional_confirmation_reply": {"type": "string"},
     },
     "required": ["updated_record", "patched_fields", "regional_confirmation_reply"],
+}
+
+RX_JSON_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "patient_name": {"type": "string"},
+        "age_or_weight": {"type": "string"},
+        "diagnosis_or_symptoms": {"type": "string"},
+        "medications": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string"},
+                    "dose": {"type": "string"},
+                    "frequency_code": {"type": "string"},
+                    "frequency_english": {"type": "string"},
+                    "timing_english": {"type": "string"},
+                    "duration": {"type": "string"},
+                    "regional_instruction": {"type": "string"},
+                },
+                "required": [
+                    "name",
+                    "dose",
+                    "frequency_code",
+                    "frequency_english",
+                    "timing_english",
+                    "duration",
+                    "regional_instruction",
+                ],
+            },
+        },
+        "advice": {"type": "string"},
+        "next_followup_date": {"type": "string"},
+        "patient_regional_summary": {"type": "string"},
+    },
+    "required": [
+        "patient_name",
+        "age_or_weight",
+        "diagnosis_or_symptoms",
+        "medications",
+        "advice",
+        "next_followup_date",
+        "patient_regional_summary",
+    ],
 }
 
 
@@ -362,3 +414,97 @@ async def patch_visit_field(
     fallback = patch_record_rule_engine(current_record, correction_transcript, language)
     fallback["model_used"] = None
     return fallback
+
+
+async def extract_rx(
+    transcript: str,
+    language: str = "Hinglish",
+    model: str | None = None,
+) -> dict[str, Any]:
+    """Extract Doctor/Nurse Dual-View Rx with deterministic safety-net checks."""
+    if is_gemini_configured():
+        today_str = date.today().isoformat()
+        shorthand_list = ", ".join(f"{k}={v}" for k, v in RX_SHORTHAND_MAP.items())
+        system_prompt = (
+            "You are AshaScribe Rx, a clinical prescription assistant for Indian doctors and nurses.\n"
+            f"Today's date is {today_str}. Patient instruction language: {language}.\n"
+            f"Medical shorthand reference: {shorthand_list}\n"
+            "Rules:\n"
+            "1. Resolve spoken self-corrections (e.g. '500mg, nahi 650mg' -> 650mg; 'TDS nahi BD' -> BD).\n"
+            "2. Expand abbreviations cleanly into English for clinic/pharmacy use.\n"
+            "3. For each medication, write a warm, crystal-clear 'regional_instruction' in the selected language (e.g. 'Subah aur raat khane ke baad ek goli, 3 din tak').\n"
+            "4. Populate 'patient_regional_summary' as a complete patient-friendly spoken read-back.\n"
+        )
+        cleaned = resolve_rx_self_corrections(transcript)
+        ai_result, model_used = await _call_gemini_interaction(
+            system_prompt,
+            f"Consultation dictation: {cleaned}",
+            RX_JSON_SCHEMA,
+            preferred_model=model,
+        )
+        if ai_result and isinstance(ai_result, dict):
+            patient_name = _clean_str(ai_result.get("patient_name"), 200)
+            age_or_weight = _clean_str(ai_result.get("age_or_weight"), 100)
+            diagnosis = _clean_str(ai_result.get("diagnosis_or_symptoms"), 500)
+            advice = _clean_str(ai_result.get("advice"), 500)
+
+            raw_meds = ai_result.get("medications")
+            medications: list[dict[str, Any]] = []
+            if isinstance(raw_meds, list):
+                for item in raw_meds:
+                    if not isinstance(item, dict):
+                        continue
+                    name = _clean_str(item.get("name"), 150)
+                    if not name:
+                        continue
+                    freq_code = _clean_str(item.get("frequency_code"), 20).upper()
+                    freq_en = _clean_str(item.get("frequency_english"), 80) or RX_SHORTHAND_MAP.get(
+                        freq_code, ""
+                    )
+                    medications.append(
+                        {
+                            "name": name,
+                            "dose": _clean_str(item.get("dose"), 80),
+                            "frequency_code": freq_code,
+                            "frequency_english": freq_en,
+                            "timing_english": _clean_str(item.get("timing_english"), 80),
+                            "duration": _clean_str(item.get("duration"), 60),
+                            "regional_instruction": _clean_str(
+                                item.get("regional_instruction"), 300
+                            ),
+                        }
+                    )
+
+            safety_warnings, risk_level = evaluate_rx_safety_checks(
+                medications, cleaned, age_or_weight, diagnosis
+            )
+            next_followup = _sanitize_followup_date(
+                ai_result.get("next_followup_date"), today_str
+            )
+            clinic_summary = build_clinic_summary(
+                patient_name, age_or_weight, diagnosis, medications, advice
+            )
+            patient_summary = _clean_str(
+                ai_result.get("patient_regional_summary"), 2000
+            ) or build_patient_regional_summary(
+                patient_name, medications, advice, next_followup, language
+            )
+
+            return {
+                "patient_name": patient_name,
+                "age_or_weight": age_or_weight,
+                "diagnosis_or_symptoms": diagnosis,
+                "medications": medications,
+                "advice": advice,
+                "next_followup_date": next_followup,
+                "safety_warnings": safety_warnings,
+                "risk_level": risk_level,
+                "clinic_summary": clinic_summary,
+                "patient_regional_summary": patient_summary,
+                "parser_mode": "gemini",
+                "model_used": model_used,
+                "raw_transcript": transcript,
+                "language": language,
+            }
+
+    return parse_rx_rule_engine(transcript, language)
