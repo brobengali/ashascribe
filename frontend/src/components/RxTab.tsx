@@ -15,6 +15,7 @@ import {
   RotateCcw,
   Send,
   Sparkles,
+  Stethoscope,
   Volume2,
   VolumeX,
   Wand2,
@@ -242,6 +243,24 @@ export function RxTab({
 
   return (
     <div className="space-y-4">
+      {/* Explicit Clinician Role Banner */}
+      <div className="flex items-center justify-between gap-2 rounded-xl border-[1.5px] border-[#0F766E] bg-[#F0FDFA] px-3.5 py-2.5 shadow-[2px_2px_0_#0F766E]">
+        <div className="flex items-center gap-2">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0F766E] text-white">
+            <Stethoscope className="h-4 w-4" />
+          </div>
+          <div>
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#0F766E]">
+              Doctor / Nurse Side · Clinician Console
+            </p>
+            <p className="text-[11px] text-slate-700">
+              Speak Rx &amp; vitals here, then send via QR or 4-digit PIN to the{" "}
+              <span className="font-mono font-bold text-emerald-700">/rx</span> Patient Side.
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* Consultation Voice Dropzone */}
       <section className="stu-card rounded-2xl p-4">
         <div className="mb-2 flex items-center justify-between gap-2">

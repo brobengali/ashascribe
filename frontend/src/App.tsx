@@ -396,6 +396,7 @@ export default function App() {
       <PatientRxPage
         token={rxTokenFromPath(pathname)}
         onNavigateHome={() => navigate("/")}
+        onSwitchToDoctor={() => navigate("/app/rx")}
       />
     );
   }

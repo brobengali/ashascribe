@@ -10,6 +10,7 @@ import {
   RefreshCw,
   Smartphone,
   Stethoscope,
+  UserCheck,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -25,6 +26,7 @@ import { speakConfirmation, stopSpeaking } from "../utils/speech";
 interface PatientRxPageProps {
   token?: string;
   onNavigateHome: () => void;
+  onSwitchToDoctor?: () => void;
 }
 
 function generateRandomPairingPin(): string {
@@ -36,7 +38,11 @@ function generateRandomPairingPin(): string {
   return String(1000 + Math.floor(Math.random() * 9000));
 }
 
-export function PatientRxPage({ token, onNavigateHome }: PatientRxPageProps) {
+export function PatientRxPage({
+  token,
+  onNavigateHome,
+  onSwitchToDoctor,
+}: PatientRxPageProps) {
   const [rx, setRx] = useState<RxRecord | null>(null);
   const [loading, setLoading] = useState(Boolean(token));
   const [error, setError] = useState<string | null>(null);
@@ -166,32 +172,48 @@ export function PatientRxPage({ token, onNavigateHome }: PatientRxPageProps) {
   };
 
   return (
-    <div className="stu-canvas min-h-screen px-4 py-6 text-[#191a23]">
+    <div className="min-h-screen bg-[#ECFDF5]/60 px-4 py-6 text-[#191a23]">
       <div className="mx-auto max-w-lg space-y-4">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={onNavigateHome}
-            className="stu-btn-secondary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>AshaScribe Home</span>
-          </button>
+        {/* Distinct Patient Side Header */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onNavigateHome}
+              className="stu-btn-secondary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Home</span>
+            </button>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#191a23]/20 bg-white px-3 py-1 text-xs font-bold text-[#6D28D9]">
-            <Stethoscope className="h-3.5 w-3.5" />
-            Patient Digital Rx
+            {onSwitchToDoctor && (
+              <button
+                type="button"
+                onClick={onSwitchToDoctor}
+                className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-[#0F766E] bg-white px-3 py-1.5 text-xs font-bold text-[#0F766E] transition hover:bg-teal-50"
+              >
+                <Stethoscope className="h-3.5 w-3.5" />
+                <span>Doctor Side</span>
+              </button>
+            )}
+          </div>
+
+          <span className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-emerald-700 bg-emerald-600 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-white shadow-[2px_2px_0_#191a23]">
+            <UserCheck className="h-3.5 w-3.5" />
+            Patient Side
           </span>
         </div>
 
         {/* Pairing / PIN Card when no Rx loaded yet */}
         {!rx && !loading && (
-          <section className="stu-card rounded-2xl p-6 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border-[1.5px] border-[#191a23] bg-[#EDE9FE] text-[#6D28D9]">
+          <section className="stu-card rounded-2xl border-t-4 border-t-emerald-600 p-6 text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border-[1.5px] border-[#191a23] bg-emerald-100 text-emerald-700">
               <Smartphone className="h-7 w-7" />
             </div>
-            <h1 className="mt-4 text-xl font-bold text-[#191a23]">
+            <p className="mt-3 text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
+              Patient Mobile Receiver (/rx)
+            </p>
+            <h1 className="mt-1 text-xl font-bold text-[#191a23]">
               Receive Your Prescription
             </h1>
             <p className="mt-1.5 text-sm text-slate-600">
@@ -200,15 +222,15 @@ export function PatientRxPage({ token, onNavigateHome }: PatientRxPageProps) {
             </p>
 
             {/* Option 1: Live Auto-Generated Screen Code */}
-            <div className="stu-card-purple mt-5 rounded-2xl p-4">
+            <div className="mt-5 rounded-2xl border-[1.5px] border-emerald-700 bg-emerald-50/70 p-4 shadow-[3px_3px_0_#065f46]">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#6D28D9]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
                   Your Live Screen Code
                 </span>
                 <button
                   type="button"
                   onClick={handleRegenerateCode}
-                  className="inline-flex items-center gap-1 rounded-full border border-[#6D28D9]/30 bg-white px-2.5 py-1 text-[11px] font-bold text-[#6D28D9] hover:bg-violet-50"
+                  className="inline-flex items-center gap-1 rounded-full border border-emerald-700/30 bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-50"
                 >
                   <RefreshCw className="h-3 w-3" />
                   <span>New Code</span>
@@ -219,16 +241,16 @@ export function PatientRxPage({ token, onNavigateHome }: PatientRxPageProps) {
               </p>
               {waitingLive && (
                 <div className="mt-3 space-y-1">
-                  <div className="inline-flex items-center gap-2 rounded-full border border-violet-300 bg-white px-3.5 py-1 text-xs font-bold text-[#6D28D9]">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-emerald-300 bg-white px-3.5 py-1 text-xs font-bold text-emerald-800">
                     <Radio className="h-3.5 w-3.5 animate-pulse" />
                     <span>Listening live on code {activeListenPin}...</span>
                   </div>
                   <p className="text-[11px] text-slate-600">
                     Tell the doctor to type{" "}
-                    <span className="font-mono font-bold text-[#6D28D9]">
+                    <span className="font-mono font-bold text-emerald-800">
                       {activeListenPin}
                     </span>{" "}
-                    into <strong>Patient Screen Code</strong> and click Send.
+                    on the <strong>Doctor Side</strong> and click Send.
                   </p>
                 </div>
               )}
@@ -250,12 +272,12 @@ export function PatientRxPage({ token, onNavigateHome }: PatientRxPageProps) {
                     setPinInput(e.target.value.replace(/\D/g, ""));
                   }}
                   placeholder="Doctor's PIN"
-                  className="w-48 rounded-xl border-[1.5px] border-[#191a23] bg-[#f7f6fa] px-4 py-2.5 text-center font-mono text-xl font-extrabold tracking-[0.2em] text-[#6D28D9] focus:bg-white focus:outline-none"
+                  className="w-48 rounded-xl border-[1.5px] border-[#191a23] bg-[#F8F9FA] px-4 py-2.5 text-center font-mono text-xl font-extrabold tracking-[0.2em] text-emerald-800 focus:bg-white focus:outline-none"
                 />
                 <div>
                   <button
                     type="submit"
-                    className="stu-btn-primary inline-flex items-center justify-center gap-2 rounded-full px-7 py-2.5 text-sm font-bold"
+                    className="inline-flex items-center justify-center gap-2 rounded-full border-[1.5px] border-[#191a23] bg-emerald-600 px-7 py-2.5 text-sm font-bold text-white shadow-[3px_3px_0_#191a23] transition hover:-translate-y-0.5 hover:bg-emerald-700"
                   >
                     <span>Fetch with Doctor PIN</span>
                   </button>
@@ -273,7 +295,7 @@ export function PatientRxPage({ token, onNavigateHome }: PatientRxPageProps) {
 
         {loading && (
           <div className="stu-card flex flex-col items-center rounded-2xl p-10 text-center">
-            <Loader2 className="h-8 w-8 animate-spin text-[#6D28D9]" />
+            <Loader2 className="h-8 w-8 animate-spin text-emerald-700" />
             <p className="mt-3 text-sm font-semibold text-slate-700">
               Loading digital prescription...
             </p>
@@ -283,14 +305,14 @@ export function PatientRxPage({ token, onNavigateHome }: PatientRxPageProps) {
         {/* Received Clean Patient Prescription */}
         {rx && (
           <article className="stu-card overflow-hidden rounded-2xl">
-            <div className="border-b-[1.5px] border-[#191a23] bg-[#6D28D9] px-5 py-4 text-white">
+            <div className="border-b-[1.5px] border-[#191a23] bg-emerald-700 px-5 py-4 text-white">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="font-mono text-[11px] uppercase tracking-wider text-violet-200">
-                    Clean Digital Prescription · PIN {rx.pin}
+                  <p className="font-mono text-[11px] uppercase tracking-wider text-emerald-100">
+                    Patient Digital Prescription · PIN {rx.pin}
                   </p>
                   <h1 className="mt-1 text-xl font-extrabold">{rx.patient_name}</h1>
-                  <p className="mt-0.5 text-xs text-violet-100">
+                  <p className="mt-0.5 text-xs text-emerald-50">
                     {rx.age_or_weight ? `${rx.age_or_weight} · ` : ""}
                     {rx.diagnosis_or_symptoms}
                   </p>

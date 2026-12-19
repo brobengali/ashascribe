@@ -66,15 +66,25 @@ export function TopBar({
                 <ArrowLeft className="h-4 w-4" />
               </button>
             )}
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#6D28D9] text-white shadow-sm">
+            <div
+              className={`flex h-9 w-9 items-center justify-center rounded-lg text-white shadow-sm ${
+                role === "rx" ? "bg-[#0F766E]" : "bg-[#6D28D9]"
+              }`}
+            >
               <Stethoscope className="h-5 w-5" />
             </div>
             <div>
               <h1 className="text-base font-bold tracking-tight text-slate-900 leading-tight">
                 AshaScribe
               </h1>
-              <p className="text-[11px] font-medium text-slate-500 leading-tight">
-                {role === "rx" ? "Doctor / Nurse Voice Rx" : "RCH / ANMOL Voice Register"}
+              <p
+                className={`text-[11px] font-bold leading-tight ${
+                  role === "rx" ? "text-[#0F766E]" : "text-[#6D28D9]"
+                }`}
+              >
+                {role === "rx"
+                  ? "DOCTOR / NURSE SIDE · Voice Rx"
+                  : "ASHA FIELD SIDE · RCH Register"}
               </p>
             </div>
           </div>
@@ -149,11 +159,11 @@ export function TopBar({
               onClick={() => onRoleChange("rx")}
               className={`flex-1 rounded-md px-2.5 py-1 text-xs font-bold transition ${
                 role === "rx"
-                  ? "bg-[#6D28D9] text-white shadow-sm"
+                  ? "bg-[#0F766E] text-white shadow-sm"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              Doctor / Nurse Rx
+              Doctor / Nurse Side
             </button>
           </div>
 
@@ -161,11 +171,11 @@ export function TopBar({
             <button
               type="button"
               onClick={onOpenPatientReceiver}
-              title="Open Patient Mobile Rx Receiver (/rx)"
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-[11px] font-bold text-[#6D28D9] hover:bg-violet-100"
+              title="Switch to Patient Mobile Rx Receiver (/rx)"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100"
             >
               <Smartphone className="h-3.5 w-3.5" />
-              <span>Patient Rx</span>
+              <span>Patient Side</span>
             </button>
           )}
         </div>

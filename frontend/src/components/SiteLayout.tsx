@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { Mic, Stethoscope } from "lucide-react";
+import { Mic, Smartphone, Stethoscope } from "lucide-react";
 
 export type PublicRoute = "/" | "/workflow" | "/clinical-record" | "/faqs";
 
@@ -59,14 +59,34 @@ export function SiteLayout({ currentPath, onNavigate, children }: SiteLayoutProp
             })}
           </nav>
 
-          <a
-            href="/app/record"
-            onClick={(e) => handleLinkClick(e, "/app/record")}
-            className="stu-btn-secondary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold sm:text-sm"
-          >
-            <Mic className="h-3.5 w-3.5 text-[#6D28D9]" />
-            <span>Open Logger</span>
-          </a>
+          <div className="flex items-center gap-2">
+            <a
+              href="/app/rx"
+              onClick={(e) => handleLinkClick(e, "/app/rx")}
+              className="hidden items-center gap-1.5 rounded-full border-[1.5px] border-[#0F766E] bg-teal-50 px-3.5 py-1.5 text-xs font-bold text-[#0F766E] transition hover:bg-teal-100 sm:inline-flex"
+            >
+              <Stethoscope className="h-3.5 w-3.5" />
+              <span>Doctor Side</span>
+            </a>
+
+            <a
+              href="/rx"
+              onClick={(e) => handleLinkClick(e, "/rx")}
+              className="hidden items-center gap-1.5 rounded-full border-[1.5px] border-emerald-700 bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 sm:inline-flex"
+            >
+              <Smartphone className="h-3.5 w-3.5" />
+              <span>Patient Side</span>
+            </a>
+
+            <a
+              href="/app/record"
+              onClick={(e) => handleLinkClick(e, "/app/record")}
+              className="stu-btn-secondary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold sm:text-sm"
+            >
+              <Mic className="h-3.5 w-3.5 text-[#6D28D9]" />
+              <span>ASHA Logger</span>
+            </a>
+          </div>
         </div>
 
         {/* Mobile route strip */}

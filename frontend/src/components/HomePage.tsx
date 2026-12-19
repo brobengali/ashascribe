@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown, Mic } from "lucide-react";
+import { ArrowRight, ChevronDown, Mic, Smartphone, Stethoscope } from "lucide-react";
 import { DEMO_SAMPLES, DemoSample } from "../types";
 
 interface HomePageProps {
@@ -115,6 +115,72 @@ export function HomePage({
               <span>How it works</span>
               <ChevronDown className="h-4 w-4 -rotate-90" />
             </a>
+          </div>
+
+          {/* 3 Distinct Role Portals: ASHA Worker | Doctor / Nurse Side | Patient Side */}
+          <div className="mt-10 grid w-full max-w-4xl gap-4 text-left sm:grid-cols-3">
+            <button
+              type="button"
+              onClick={() => onLaunchApp()}
+              className="stu-card group flex flex-col justify-between rounded-2xl border-t-4 border-t-[#6D28D9] p-4 transition hover:-translate-y-0.5"
+            >
+              <div>
+                <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#6D28D9]">
+                  <Mic className="h-3 w-3" /> ASHA Field Worker
+                </span>
+                <h2 className="mt-2.5 text-base font-bold text-[#191a23]">
+                  Visit Voice Register
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  Log maternal, newborn &amp; immunization visits into RCH / ANMOL by voice.
+                </p>
+              </div>
+              <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#6D28D9]">
+                Open ASHA Logger <ArrowRight className="h-3.5 w-3.5" />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate("/app/rx")}
+              className="stu-card group flex flex-col justify-between rounded-2xl border-t-4 border-t-[#0F766E] p-4 transition hover:-translate-y-0.5"
+            >
+              <div>
+                <span className="inline-flex items-center gap-1 rounded-full bg-teal-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0F766E]">
+                  <Stethoscope className="h-3 w-3" /> Doctor / Nurse Side
+                </span>
+                <h2 className="mt-2.5 text-base font-bold text-[#191a23]">
+                  Clinician Rx Console
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  Dictate prescriptions, normalize OD/BD/TDS shorthand &amp; push QR/PIN to patients.
+                </p>
+              </div>
+              <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#0F766E]">
+                Open Doctor Console <ArrowRight className="h-3.5 w-3.5" />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate("/rx")}
+              className="stu-card group flex flex-col justify-between rounded-2xl border-t-4 border-t-emerald-600 p-4 transition hover:-translate-y-0.5"
+            >
+              <div>
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+                  <Smartphone className="h-3 w-3" /> Patient Side
+                </span>
+                <h2 className="mt-2.5 text-base font-bold text-[#191a23]">
+                  Receive Digital Rx
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  Open on patient&apos;s phone via Screen Code, Doctor PIN, or QR scan + voice guide.
+                </p>
+              </div>
+              <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
+                Open Patient Receiver <ArrowRight className="h-3.5 w-3.5" />
+              </span>
+            </button>
           </div>
         </div>
       </section>
